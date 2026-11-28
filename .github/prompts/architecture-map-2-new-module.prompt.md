@@ -21,6 +21,7 @@ agent: agent
 - 前端（ruoyi-fastapi-frontend/vue3/web）要改哪里：API 文件、页面、路由、菜单、权限指令。
 - 测试放哪里：单元/服务测试放 ruoyi-fastapi-backend/tests，浏览器 E2E 放 ruoyi-fastapi-test，给出可参照的现有测试。
 - 提交前必须运行的检查命令。
+  - 命令只引用 AGENTS.md 或 package.json、pyproject.toml 里实际存在的；AGENTS.md 里仍是【待补】的，标【待确认】，不要自己编。
 
 ## 格式
 - 用有序步骤列表，每步一行结论加一行路径示例。
@@ -39,7 +40,7 @@ agent: agent
 - `git status --porcelain -- ruoyi-fastapi-backend ruoyi-fastapi-frontend`
 
 然后只更新文件开头版本表中 **2 新增业务模块清单** 那一行：日期、`<short-sha>（<branch>）`、状态填实际值；
-有未提交改动时状态写 `最新（含未提交改动）`。不要改其他行，不要编造数值。
+有未提交改动时状态写 `最新（含未提交改动）`。无未提交改动时状态写 `最新`。不要改其他行，不要编造数值。
 若文件开头没有版本表，提示用户先运行 /architecture-map-1-structure。
 
 ## 完成后

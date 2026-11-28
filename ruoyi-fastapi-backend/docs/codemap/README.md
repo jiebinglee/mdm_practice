@@ -33,16 +33,16 @@ codemap\
 
 | 模块 | 源码分支 | 源码提交 | 生成日期 | Pyreverse 版本 | 状态 |
 |---|---|---|---|---|---|
-| infrastructure | chore/cleanup-remove-react-vue2-keep-vue3 | 259220e | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| scheduler | chore/cleanup-remove-react-vue2-keep-vue3 | 259220e | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| admin | chore/cleanup-remove-react-vue2-keep-vue3 | 259220e | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| identity | chore/cleanup-remove-react-vue2-keep-vue3 | 259220e | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| generator | chore/cleanup-remove-react-vue2-keep-vue3 | 259220e | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| plugin | chore/cleanup-remove-react-vue2-keep-vue3 | 259220e | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| plugin-core | chore/cleanup-remove-react-vue2-keep-vue3 | 259220e | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| task | chore/cleanup-remove-react-vue2-keep-vue3 | 259220e | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| cli | chore/cleanup-remove-react-vue2-keep-vue3 | 259220e | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| application | chore/cleanup-remove-react-vue2-keep-vue3 | 259220e | 2026-11-19 | pyreverse is included in pylint: | 最新 |
+| infrastructure | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
+| scheduler | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
+| admin | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
+| identity | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
+| generator | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
+| plugin | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
+| plugin-core | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
+| task | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
+| cli | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
+| application | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
 
 generate.ps1 运行结束时会打印可直接粘贴的表格行；下面的命令用于手动获取：
 
@@ -55,7 +55,7 @@ pyreverse --version
 
 输出含义：
 - git branch --show-current：当前分支，例如 agents/pylint-pyreverse-guide。
-- git rev-parse --short HEAD：当前源码提交的短 SHA，例如 259220e。
+- git rev-parse --short HEAD：当前源码提交的短 SHA，例如 2c101d9。
 - Get-Date -Format 'yyyy-MM-dd'：生成日期，例如 2026-11-19。
 - pyreverse --version：当前 Pyreverse/Pylint 版本，例如 pylint 4.x.x。
 

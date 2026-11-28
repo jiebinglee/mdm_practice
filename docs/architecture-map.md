@@ -5,14 +5,14 @@
 
 | 部分 | 生成日期 | 源码提交 | 状态 |
 |---|---|---|---|
-| 1 分区与可复用能力 | 2026-11-19 | `259220e`（`chore/cleanup-remove-react-vue2-keep-vue3`） | 最新（含未提交改动） |
+| 1 分区与可复用能力 | 2026-11-19 | `2c101d9`（`chore/cleanup-remove-react-vue2-keep-vue3`） | 最新（含未提交改动） |
 | 2 新增业务模块清单 | 未生成 | - | 未生成 |
 | 3 启动命令与定时任务 | 未生成 | - | 未生成 |
 
 ## 第一部分：代码分区与可复用能力
 
 路径以仓库根目录为基准，链接相对本文件；“可复用”区分业务接入入口与领域内部装配，不表示可绕过鉴权、权限或事务边界，修改范围遵循 [AGENTS.md「目录与权限」](../AGENTS.md#目录与权限)。
-代码图基线：`infrastructure`、`scheduler`、`admin`、`identity`、`generator`、`plugin`、`plugin-core`、`task`、`cli`、`application` 均记录源码提交 `259220e`，分支与本部分版本头一致；已按需核对包图及源码，不将静态图当成动态路由或生命周期的完整描述，来源为 [ruoyi-fastapi-backend/docs/codemap/README.md](../ruoyi-fastapi-backend/docs/codemap/README.md#L34-L51)。
+代码图基线：`infrastructure`、`scheduler`、`admin`、`identity`、`generator`、`plugin`、`plugin-core`、`task`、`cli`、`application` 均记录源码提交 `2c101d9`，分支与本部分版本头一致；已按需核对包图及源码，不将静态图当成动态路由或生命周期的完整描述，来源为 [ruoyi-fastapi-backend/docs/codemap/README.md](../ruoyi-fastapi-backend/docs/codemap/README.md#L34-L51)。
 
 ### 1. 底座
 
