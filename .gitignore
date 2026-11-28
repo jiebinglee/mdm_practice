@@ -154,3 +154,6 @@ cython_debug/
 .opencode/
 .qoder/
 .trae/
+/docs/playbook.md
+/docs/vibe-coding-backlog.md
+/docs/vibe-coding-methodology.md
