@@ -1,0 +1,11 @@
+digraph "packages_application" {
+rankdir=BT
+charset="utf-8"
+"app" [color="black", label=<app>, shape="box", style="solid"];
+"server" [color="black", label=<server>, shape="box", style="solid"];
+"sub_applications.handle" [color="black", label=<sub_applications.handle>, shape="box", style="solid"];
+"sub_applications.staticfiles" [color="black", label=<sub_applications.staticfiles>, shape="box", style="solid"];
+"app" -> "server" [arrowhead="open", arrowtail="none"];
+"server" -> "sub_applications.handle" [arrowhead="open", arrowtail="none"];
+"sub_applications.handle" -> "sub_applications.staticfiles" [arrowhead="open", arrowtail="none"];
+}

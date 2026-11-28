@@ -1,0 +1,41 @@
+digraph "packages_scheduler" {
+rankdir=BT
+charset="utf-8"
+"config.scheduler.client" [color="black", label=<config.scheduler.client>, shape="box", style="solid"];
+"config.scheduler.dispatcher" [color="black", label=<config.scheduler.dispatcher>, shape="box", style="solid"];
+"config.scheduler.events" [color="black", label=<config.scheduler.events>, shape="box", style="solid"];
+"config.scheduler.executors" [color="black", label=<config.scheduler.executors>, shape="box", style="solid"];
+"config.scheduler.job_adapter" [color="black", label=<config.scheduler.job_adapter>, shape="box", style="solid"];
+"config.scheduler.job_execution" [color="black", label=<config.scheduler.job_execution>, shape="box", style="solid"];
+"config.scheduler.jobs" [color="black", label=<config.scheduler.jobs>, shape="box", style="solid"];
+"config.scheduler.lease" [color="black", label=<config.scheduler.lease>, shape="box", style="solid"];
+"config.scheduler.listener" [color="black", label=<config.scheduler.listener>, shape="box", style="solid"];
+"config.scheduler.manager" [color="black", label=<config.scheduler.manager>, shape="box", style="solid"];
+"config.scheduler.resources" [color="black", label=<config.scheduler.resources>, shape="box", style="solid"];
+"config.scheduler.synchronization" [color="black", label=<config.scheduler.synchronization>, shape="box", style="solid"];
+"config.scheduler.triggers" [color="black", label=<config.scheduler.triggers>, shape="box", style="solid"];
+"config.scheduler.worker" [color="black", label=<config.scheduler.worker>, shape="box", style="solid"];
+"config.scheduler.dispatcher" -> "config.scheduler.jobs" [arrowhead="open", arrowtail="none"];
+"config.scheduler.dispatcher" -> "config.scheduler.resources" [arrowhead="open", arrowtail="none"];
+"config.scheduler.dispatcher" -> "config.scheduler.synchronization" [arrowhead="open", arrowtail="none"];
+"config.scheduler.events" -> "config.scheduler.triggers" [arrowhead="open", arrowtail="none"];
+"config.scheduler.executors" -> "config.scheduler.events" [arrowhead="open", arrowtail="none"];
+"config.scheduler.executors" -> "config.scheduler.job_execution" [arrowhead="open", arrowtail="none"];
+"config.scheduler.executors" -> "config.scheduler.lease" [arrowhead="open", arrowtail="none"];
+"config.scheduler.jobs" -> "config.scheduler.job_adapter" [arrowhead="open", arrowtail="none"];
+"config.scheduler.jobs" -> "config.scheduler.triggers" [arrowhead="open", arrowtail="none"];
+"config.scheduler.listener" -> "config.scheduler.events" [arrowhead="open", arrowtail="none"];
+"config.scheduler.listener" -> "config.scheduler.resources" [arrowhead="open", arrowtail="none"];
+"config.scheduler.manager" -> "config.scheduler.dispatcher" [arrowhead="open", arrowtail="none"];
+"config.scheduler.manager" -> "config.scheduler.jobs" [arrowhead="open", arrowtail="none"];
+"config.scheduler.manager" -> "config.scheduler.lease" [arrowhead="open", arrowtail="none"];
+"config.scheduler.manager" -> "config.scheduler.listener" [arrowhead="open", arrowtail="none"];
+"config.scheduler.manager" -> "config.scheduler.resources" [arrowhead="open", arrowtail="none"];
+"config.scheduler.manager" -> "config.scheduler.synchronization" [arrowhead="open", arrowtail="none"];
+"config.scheduler.resources" -> "config.scheduler.executors" [arrowhead="open", arrowtail="none"];
+"config.scheduler.synchronization" -> "config.scheduler.job_adapter" [arrowhead="open", arrowtail="none"];
+"config.scheduler.synchronization" -> "config.scheduler.jobs" [arrowhead="open", arrowtail="none"];
+"config.scheduler.synchronization" -> "config.scheduler.resources" [arrowhead="open", arrowtail="none"];
+"config.scheduler.worker" -> "config.scheduler.lease" [arrowhead="open", arrowtail="none"];
+"config.scheduler.worker" -> "config.scheduler.manager" [arrowhead="open", arrowtail="none"];
+}

@@ -1,0 +1,11 @@
+digraph "packages_plugin" {
+rankdir=BT
+charset="utf-8"
+"module_plugin.controller.plugin_browser_controller" [color="black", label=<module_plugin.controller.plugin_browser_controller>, shape="box", style="solid"];
+"module_plugin.controller.plugin_controller" [color="black", label=<module_plugin.controller.plugin_controller>, shape="box", style="solid"];
+"module_plugin.controller.plugin_metrics_controller" [color="black", label=<module_plugin.controller.plugin_metrics_controller>, shape="box", style="solid"];
+"module_plugin.controller.plugin_release_controller" [color="black", label=<module_plugin.controller.plugin_release_controller>, shape="box", style="solid"];
+"module_plugin.service.plugin_service" [color="black", label=<module_plugin.service.plugin_service>, shape="box", style="solid"];
+"module_plugin.controller.plugin_controller" -> "module_plugin.service.plugin_service" [arrowhead="open", arrowtail="none"];
+"module_plugin.controller.plugin_metrics_controller" -> "module_plugin.service.plugin_service" [arrowhead="open", arrowtail="none"];
+}

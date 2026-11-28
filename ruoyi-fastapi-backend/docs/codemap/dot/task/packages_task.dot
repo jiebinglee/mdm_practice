@@ -1,0 +1,7 @@
+digraph "packages_task" {
+rankdir=BT
+charset="utf-8"
+"module_task" [color="black", label=<module_task>, shape="box", style="solid"];
+"module_task.file_task" [color="black", label=<module_task.file_task>, shape="box", style="solid"];
+"module_task.scheduler_test" [color="black", label=<module_task.scheduler_test>, shape="box", style="solid"];
+}

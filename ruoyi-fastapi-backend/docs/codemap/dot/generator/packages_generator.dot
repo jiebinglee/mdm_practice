@@ -1,0 +1,15 @@
+digraph "packages_generator" {
+rankdir=BT
+charset="utf-8"
+"module_generator.controller.gen_controller" [color="black", label=<module_generator.controller.gen_controller>, shape="box", style="solid"];
+"module_generator.dao.gen_dao" [color="black", label=<module_generator.dao.gen_dao>, shape="box", style="solid"];
+"module_generator.entity.do.gen_do" [color="black", label=<module_generator.entity.do.gen_do>, shape="box", style="solid"];
+"module_generator.entity.vo.gen_vo" [color="black", label=<module_generator.entity.vo.gen_vo>, shape="box", style="solid"];
+"module_generator.service.gen_service" [color="black", label=<module_generator.service.gen_service>, shape="box", style="solid"];
+"module_generator.controller.gen_controller" -> "module_generator.entity.vo.gen_vo" [arrowhead="open", arrowtail="none"];
+"module_generator.controller.gen_controller" -> "module_generator.service.gen_service" [arrowhead="open", arrowtail="none"];
+"module_generator.dao.gen_dao" -> "module_generator.entity.do.gen_do" [arrowhead="open", arrowtail="none"];
+"module_generator.dao.gen_dao" -> "module_generator.entity.vo.gen_vo" [arrowhead="open", arrowtail="none"];
+"module_generator.service.gen_service" -> "module_generator.dao.gen_dao" [arrowhead="open", arrowtail="none"];
+"module_generator.service.gen_service" -> "module_generator.entity.vo.gen_vo" [arrowhead="open", arrowtail="none"];
+}

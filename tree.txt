@@ -1,0 +1,1090 @@
+MDM/
+├── .github/
+│   ├── instructions/
+│   │   ├── backend.instructions.md
+│   │   └── frontend.instructions.md
+│   ├── prompts/
+│   │   ├── architecture-map-1-structure.prompt.md
+│   │   ├── architecture-map-2-new-module.prompt.md
+│   │   └── architecture-map-3-runtime.prompt.md
+│   ├── scripts/
+│   │   ├── check_compose.py
+│   │   ├── check_test_report.py
+│   │   ├── ci_plan.py
+│   │   ├── install_ai_test_dependencies.py
+│   │   └── mobile_smoke.py
+│   ├── tests/  [已折叠: 3 个文件]
+│   ├── workflows/
+│   │   ├── ci-backend.yml
+│   │   ├── ci-e2e.yml
+│   │   ├── ci-frontend.yml
+│   │   ├── ci-integration.yml
+│   │   ├── ci-native.yml
+│   │   ├── ci-quality.yml
+│   │   └── ci.yml
+│   ├── FUNDING.yml
+│   ├── requirements.txt
+│   └── ruff.toml
+├── docs/
+│   ├── architecture-map.md
+│   ├── nginx-win-http.conf
+│   ├── playbook.md
+│   ├── project-release-guide.md
+│   ├── project-release-prompt.md
+│   ├── vibe-coding-backlog.md
+│   └── vibe-coding-methodology.md
+├── ruoyi-fastapi-backend/
+│   ├── alembic/
+│   │   ├── env.py
+│   │   ├── README
+│   │   └── script.py.mako
+│   ├── assets/  [已折叠: 1 个文件]
+│   ├── cli/
+│   │   ├── completion/
+│   │   │   ├── __init__.py
+│   │   │   ├── commands.py
+│   │   │   ├── controller.py
+│   │   │   ├── doctor.py
+│   │   │   ├── installers.py
+│   │   │   ├── presenter.py
+│   │   │   ├── providers.py
+│   │   │   └── shells.py
+│   │   ├── core/
+│   │   │   ├── __init__.py
+│   │   │   ├── app_builder.py
+│   │   │   ├── completion_dispatcher.py
+│   │   │   ├── context_factory.py
+│   │   │   └── execution.py
+│   │   ├── groups/
+│   │   │   ├── app/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── command.py
+│   │   │   │   ├── controller.py
+│   │   │   │   └── presenter.py
+│   │   │   ├── cache/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── command.py
+│   │   │   │   ├── controller.py
+│   │   │   │   └── presenter.py
+│   │   │   ├── config/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── command.py
+│   │   │   │   ├── controller.py
+│   │   │   │   └── presenter.py
+│   │   │   ├── crypto/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── command.py
+│   │   │   │   ├── controller.py
+│   │   │   │   └── presenter.py
+│   │   │   ├── db/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── command.py
+│   │   │   │   ├── controller.py
+│   │   │   │   └── presenter.py
+│   │   │   ├── dev/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── command.py
+│   │   │   │   ├── controller.py
+│   │   │   │   └── presenter.py
+│   │   │   ├── gen/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── command.py
+│   │   │   │   ├── controller.py
+│   │   │   │   └── presenter.py
+│   │   │   ├── job/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── command.py
+│   │   │   │   ├── controller.py
+│   │   │   │   └── presenter.py
+│   │   │   ├── oidc/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── command.py
+│   │   │   │   └── controller.py
+│   │   │   ├── ops/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── command.py
+│   │   │   │   ├── controller.py
+│   │   │   │   └── presenter.py
+│   │   │   ├── plugin/
+│   │   │   │   ├── commands/
+│   │   │   │   │   ├── __init__.py
+│   │   │   │   │   ├── artifact.py
+│   │   │   │   │   ├── artifact_maintenance.py
+│   │   │   │   │   ├── configuration.py
+│   │   │   │   │   ├── dependency.py
+│   │   │   │   │   ├── developer.py
+│   │   │   │   │   ├── discovery.py
+│   │   │   │   │   ├── lifecycle.py
+│   │   │   │   │   └── sdk.py
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── artifact_controller.py
+│   │   │   │   ├── command.py
+│   │   │   │   ├── controller.py
+│   │   │   │   ├── exporter.py
+│   │   │   │   ├── options.py
+│   │   │   │   ├── payload.py
+│   │   │   │   └── presenter.py
+│   │   │   └── __init__.py
+│   │   ├── metadata/
+│   │   │   ├── __init__.py
+│   │   │   ├── command_specs.py
+│   │   │   ├── option_specs.py
+│   │   │   └── risk_specs.py
+│   │   ├── runtime/
+│   │   │   ├── app/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── gateway.py
+│   │   │   │   ├── service.py
+│   │   │   │   └── support.py
+│   │   │   ├── cache/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── gateway.py
+│   │   │   │   ├── service.py
+│   │   │   │   └── support.py
+│   │   │   ├── config/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── gateway.py
+│   │   │   │   ├── service.py
+│   │   │   │   └── support.py
+│   │   │   ├── crypto/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── gateway.py
+│   │   │   │   ├── service.py
+│   │   │   │   └── support.py
+│   │   │   ├── db/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── gateway.py
+│   │   │   │   ├── service.py
+│   │   │   │   └── support.py
+│   │   │   ├── dev/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── gateway.py
+│   │   │   │   ├── service.py
+│   │   │   │   └── support.py
+│   │   │   ├── gen/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── gateway.py
+│   │   │   │   ├── service.py
+│   │   │   │   └── support.py
+│   │   │   ├── job/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── gateway.py
+│   │   │   │   ├── service.py
+│   │   │   │   └── support.py
+│   │   │   ├── oidc/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── gateway.py
+│   │   │   │   └── service.py
+│   │   │   ├── ops/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── gateway.py
+│   │   │   │   ├── service.py
+│   │   │   │   └── support.py
+│   │   │   ├── plugin/
+│   │   │   │   ├── scaffold/
+│   │   │   │   │   ├── assets/  [已折叠: 16 个文件]
+│   │   │   │   │   ├── __init__.py
+│   │   │   │   │   ├── backend.py
+│   │   │   │   │   ├── builder.py
+│   │   │   │   │   ├── frontend.py
+│   │   │   │   │   ├── frontend_api.py
+│   │   │   │   │   ├── naming.py
+│   │   │   │   │   ├── options.py
+│   │   │   │   │   ├── payload.py
+│   │   │   │   │   └── v2.py
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── gateway.py
+│   │   │   │   ├── sdk.py
+│   │   │   │   ├── service.py
+│   │   │   │   └── support.py
+│   │   │   ├── __init__.py
+│   │   │   └── base.py
+│   │   ├── tui/
+│   │   │   ├── actions/
+│   │   │   │   ├── factories/
+│   │   │   │   │   ├── __init__.py
+│   │   │   │   │   ├── cache.py
+│   │   │   │   │   ├── gen.py
+│   │   │   │   │   ├── jobs.py
+│   │   │   │   │   └── static.py
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── assembly.py
+│   │   │   │   ├── bootstrap.py
+│   │   │   │   ├── builders.py
+│   │   │   │   ├── execution.py
+│   │   │   │   ├── models.py
+│   │   │   │   ├── presentation.py
+│   │   │   │   └── registry.py
+│   │   │   ├── adapters/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── app.py
+│   │   │   │   ├── base.py
+│   │   │   │   ├── cache.py
+│   │   │   │   ├── configs.py
+│   │   │   │   ├── crypto.py
+│   │   │   │   ├── database.py
+│   │   │   │   ├── gen.py
+│   │   │   │   ├── health.py
+│   │   │   │   ├── jobs.py
+│   │   │   │   ├── models.py
+│   │   │   │   └── ops.py
+│   │   │   ├── copy/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── actions.py
+│   │   │   │   ├── fragments.py
+│   │   │   │   ├── navigation.py
+│   │   │   │   └── workspace.py
+│   │   │   ├── screens/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── browser.py
+│   │   │   │   ├── confirm.py
+│   │   │   │   ├── dashboard.py
+│   │   │   │   ├── detail.py
+│   │   │   │   ├── focus.py
+│   │   │   │   ├── interactions.py
+│   │   │   │   ├── search.py
+│   │   │   │   └── summary.py
+│   │   │   ├── widgets/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── status_panel.py
+│   │   │   │   └── workspace.py
+│   │   │   ├── __init__.py
+│   │   │   ├── app.py
+│   │   │   ├── capabilities.py
+│   │   │   ├── commands.py
+│   │   │   ├── diagnostics.py
+│   │   │   ├── keymaps.py
+│   │   │   ├── platform.py
+│   │   │   ├── queries.py
+│   │   │   └── search.py
+│   │   ├── wizard/
+│   │   │   ├── flows/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── app_run.py
+│   │   │   │   ├── cache_clear.py
+│   │   │   │   ├── db_upgrade.py
+│   │   │   │   ├── gen_export.py
+│   │   │   │   ├── gen_import.py
+│   │   │   │   └── prod_check.py
+│   │   │   ├── __init__.py
+│   │   │   ├── aggregators.py
+│   │   │   ├── base.py
+│   │   │   ├── commands.py
+│   │   │   ├── presenters.py
+│   │   │   ├── preview.py
+│   │   │   └── prompts.py
+│   │   ├── __init__.py
+│   │   ├── bootstrap.py
+│   │   ├── context.py
+│   │   ├── exit_codes.py
+│   │   ├── guards.py
+│   │   ├── main.py
+│   │   ├── output.py
+│   │   └── utils.py
+│   ├── common/
+│   │   ├── annotation/
+│   │   │   ├── cache_annotation.py
+│   │   │   ├── log_annotation.py
+│   │   │   ├── pydantic_annotation.py
+│   │   │   └── rate_limit_annotation.py
+│   │   ├── aspect/
+│   │   │   ├── data_scope.py
+│   │   │   ├── db_session.py
+│   │   │   ├── interface_auth.py
+│   │   │   └── pre_auth.py
+│   │   ├── constant.py
+│   │   ├── context.py
+│   │   ├── enums.py
+│   │   ├── mixin.py
+│   │   ├── router.py
+│   │   ├── types.py
+│   │   └── vo.py
+│   ├── config/
+│   │   ├── scheduler/
+│   │   │   ├── client.py
+│   │   │   ├── dispatcher.py
+│   │   │   ├── events.py
+│   │   │   ├── executors.py
+│   │   │   ├── job_adapter.py
+│   │   │   ├── job_execution.py
+│   │   │   ├── jobs.py
+│   │   │   ├── lease.py
+│   │   │   ├── listener.py
+│   │   │   ├── manager.py
+│   │   │   ├── resources.py
+│   │   │   ├── synchronization.py
+│   │   │   ├── triggers.py
+│   │   │   └── worker.py
+│   │   ├── application_leader.py
+│   │   ├── database.py
+│   │   ├── env.py
+│   │   ├── get_redis.py
+│   │   └── lifecycle.py
+│   ├── docs/
+│   │   ├── codemap/
+│   │   │   ├── dot/
+│   │   │   │   ├── admin/
+│   │   │   │   ├── application/
+│   │   │   │   ├── cli/
+│   │   │   │   ├── generator/
+│   │   │   │   ├── identity/
+│   │   │   │   ├── infrastructure/
+│   │   │   │   ├── plugin/
+│   │   │   │   ├── plugin-core/
+│   │   │   │   ├── scheduler/
+│   │   │   │   └── task/
+│   │   │   ├── generate.ps1
+│   │   │   └── README.md
+│   │   ├── cli_usage.md
+│   │   ├── file_management_usage_guide.md
+│   │   ├── local_postgresql.md
+│   │   ├── plugin_development.md
+│   │   ├── plugin_migration_failure_runbook.md
+│   │   ├── scheduler_worker.md
+│   │   ├── transport_crypto_config.md
+│   │   └── unified_authentication_developer_guide.md
+│   ├── exceptions/
+│   │   ├── exception.py
+│   │   └── handle.py
+│   ├── middlewares/
+│   │   ├── trace_middleware/
+│   │   │   ├── __init__.py
+│   │   │   ├── ctx.py
+│   │   │   ├── middle.py
+│   │   │   └── span.py
+│   │   ├── api_response_header_middleware.py
+│   │   ├── context_middleware.py
+│   │   ├── cors_middleware.py
+│   │   ├── demo_mode_middleware.py
+│   │   ├── gzip_middleware.py
+│   │   ├── handle.py
+│   │   ├── oidc_cors_middleware.py
+│   │   └── transport_crypto_middleware.py
+│   ├── module_admin/
+│   │   ├── controller/
+│   │   │   ├── cache_controller.py
+│   │   │   ├── captcha_controller.py
+│   │   │   ├── common_controller.py
+│   │   │   ├── config_controller.py
+│   │   │   ├── dept_controller.py
+│   │   │   ├── dict_controller.py
+│   │   │   ├── file_controller.py
+│   │   │   ├── job_controller.py
+│   │   │   ├── log_controller.py
+│   │   │   ├── login_controller.py
+│   │   │   ├── menu_controller.py
+│   │   │   ├── notice_controller.py
+│   │   │   ├── online_controller.py
+│   │   │   ├── post_controller.py
+│   │   │   ├── role_controller.py
+│   │   │   ├── server_controller.py
+│   │   │   ├── transport_crypto_controller.py
+│   │   │   └── user_controller.py
+│   │   ├── dao/
+│   │   │   ├── config_dao.py
+│   │   │   ├── dept_dao.py
+│   │   │   ├── dict_dao.py
+│   │   │   ├── file_access_dao.py
+│   │   │   ├── file_business_dao.py
+│   │   │   ├── file_info_dao.py
+│   │   │   ├── job_dao.py
+│   │   │   ├── job_log_dao.py
+│   │   │   ├── job_runtime_dao.py
+│   │   │   ├── log_dao.py
+│   │   │   ├── login_dao.py
+│   │   │   ├── menu_dao.py
+│   │   │   ├── notice_dao.py
+│   │   │   ├── post_dao.py
+│   │   │   ├── role_dao.py
+│   │   │   └── user_dao.py
+│   │   ├── entity/
+│   │   │   ├── do/
+│   │   │   │   ├── config_do.py
+│   │   │   │   ├── dept_do.py
+│   │   │   │   ├── dict_do.py
+│   │   │   │   ├── file_do.py
+│   │   │   │   ├── job_do.py
+│   │   │   │   ├── job_runtime_do.py
+│   │   │   │   ├── log_do.py
+│   │   │   │   ├── menu_do.py
+│   │   │   │   ├── notice_do.py
+│   │   │   │   ├── post_do.py
+│   │   │   │   ├── role_do.py
+│   │   │   │   └── user_do.py
+│   │   │   └── vo/
+│   │   │       ├── cache_vo.py
+│   │   │       ├── common_vo.py
+│   │   │       ├── config_vo.py
+│   │   │       ├── dept_vo.py
+│   │   │       ├── dict_vo.py
+│   │   │       ├── file_vo.py
+│   │   │       ├── job_runtime_vo.py
+│   │   │       ├── job_vo.py
+│   │   │       ├── log_vo.py
+│   │   │       ├── login_vo.py
+│   │   │       ├── menu_vo.py
+│   │   │       ├── notice_vo.py
+│   │   │       ├── online_vo.py
+│   │   │       ├── post_vo.py
+│   │   │       ├── role_vo.py
+│   │   │       ├── server_vo.py
+│   │   │       ├── transport_crypto_vo.py
+│   │   │       └── user_vo.py
+│   │   └── service/
+│   │       ├── cache_service.py
+│   │       ├── captcha_service.py
+│   │       ├── common_service.py
+│   │       ├── config_service.py
+│   │       ├── dept_service.py
+│   │       ├── dict_service.py
+│   │       ├── file_access_service.py
+│   │       ├── file_business_service.py
+│   │       ├── file_service.py
+│   │       ├── job_log_service.py
+│   │       ├── job_service.py
+│   │       ├── log_service.py
+│   │       ├── login_service.py
+│   │       ├── menu_service.py
+│   │       ├── notice_service.py
+│   │       ├── online_service.py
+│   │       ├── post_service.py
+│   │       ├── role_service.py
+│   │       ├── server_service.py
+│   │       ├── transport_crypto_service.py
+│   │       └── user_service.py
+│   ├── module_generator/
+│   │   ├── controller/
+│   │   │   └── gen_controller.py
+│   │   ├── dao/
+│   │   │   └── gen_dao.py
+│   │   ├── entity/
+│   │   │   ├── do/
+│   │   │   │   └── gen_do.py
+│   │   │   └── vo/
+│   │   │       └── gen_vo.py
+│   │   ├── service/
+│   │   │   └── gen_service.py
+│   │   └── templates/
+│   │       ├── js/
+│   │       │   └── api.js.jinja2
+│   │       ├── python/
+│   │       │   ├── controller.py.jinja2
+│   │       │   ├── dao.py.jinja2
+│   │       │   ├── do.py.jinja2
+│   │       │   ├── service.py.jinja2
+│   │       │   └── vo.py.jinja2
+│   │       ├── sql/
+│   │       │   └── sql.jinja2
+│   │       └── vue/
+│   │           └── v3/
+│   │               ├── index-tree.vue.jinja2
+│   │               ├── index.vue.jinja2
+│   │               └── view.vue.jinja2
+│   ├── module_identity/
+│   │   ├── controller/
+│   │   │   ├── auth_center_controller.py
+│   │   │   ├── authorization_controller.py
+│   │   │   ├── discovery_controller.py
+│   │   │   ├── interaction_controller.py
+│   │   │   ├── oauth_audit_controller.py
+│   │   │   ├── oauth_client_controller.py
+│   │   │   ├── oauth_resource_controller.py
+│   │   │   ├── oauth_session_controller.py
+│   │   │   ├── oidc_key_controller.py
+│   │   │   └── token_controller.py
+│   │   ├── dao/
+│   │   │   ├── identity_subject_dao.py
+│   │   │   ├── identity_user_dao.py
+│   │   │   ├── oauth_access_policy_dao.py
+│   │   │   ├── oauth_audit_dao.py
+│   │   │   ├── oauth_client_dao.py
+│   │   │   ├── oauth_grant_dao.py
+│   │   │   ├── oauth_resource_dao.py
+│   │   │   ├── oauth_token_dao.py
+│   │   │   ├── oidc_key_dao.py
+│   │   │   └── sso_session_dao.py
+│   │   ├── entity/
+│   │   │   ├── do/
+│   │   │   │   ├── identity_subject_do.py
+│   │   │   │   ├── oauth_audit_do.py
+│   │   │   │   ├── oauth_client_do.py
+│   │   │   │   ├── oauth_grant_do.py
+│   │   │   │   ├── oauth_resource_do.py
+│   │   │   │   └── oidc_key_do.py
+│   │   │   └── vo/
+│   │   │       ├── interaction_vo.py
+│   │   │       ├── oauth_client_vo.py
+│   │   │       ├── oauth_resource_vo.py
+│   │   │       ├── oauth_session_vo.py
+│   │   │       ├── oidc_key_vo.py
+│   │   │       └── protocol_vo.py
+│   │   ├── security/
+│   │   │   ├── backchannel_transport.py
+│   │   │   ├── client_auth.py
+│   │   │   ├── jwt_profile.py
+│   │   │   ├── opaque_token.py
+│   │   │   ├── pkce.py
+│   │   │   ├── principal.py
+│   │   │   └── uri_validator.py
+│   │   ├── service/
+│   │   │   ├── audit_service.py
+│   │   │   ├── authorization_service.py
+│   │   │   ├── consent_service.py
+│   │   │   ├── discovery_service.py
+│   │   │   ├── identity_service.py
+│   │   │   ├── infrastructure_service.py
+│   │   │   ├── interaction_service.py
+│   │   │   ├── key_service.py
+│   │   │   ├── logout_confirmation_service.py
+│   │   │   ├── oauth_management_service.py
+│   │   │   ├── oauth_session_management_service.py
+│   │   │   ├── runtime_service.py
+│   │   │   ├── session_service.py
+│   │   │   ├── token_protocol_service.py
+│   │   │   └── token_service.py
+│   │   ├── dependencies.py
+│   │   └── redis_keys.py
+│   ├── module_plugin/
+│   │   ├── controller/
+│   │   │   ├── plugin_browser_controller.py
+│   │   │   ├── plugin_controller.py
+│   │   │   ├── plugin_metrics_controller.py
+│   │   │   └── plugin_release_controller.py
+│   │   └── service/
+│   │       └── plugin_service.py
+│   ├── module_task/
+│   │   ├── __init__.py
+│   │   ├── file_task.py
+│   │   └── scheduler_test.py
+│   ├── plugins/
+│   │   ├── ai/
+│   │   │   ├── controller/
+│   │   │   │   ├── ai_chat_controller.py
+│   │   │   │   └── ai_model_controller.py
+│   │   │   ├── dao/
+│   │   │   │   ├── ai_chat_dao.py
+│   │   │   │   └── ai_model_dao.py
+│   │   │   ├── entity/
+│   │   │   │   ├── do/
+│   │   │   │   │   ├── ai_chat_do.py
+│   │   │   │   │   └── ai_model_do.py
+│   │   │   │   └── vo/
+│   │   │   │       ├── ai_chat_vo.py
+│   │   │   │       └── ai_model_vo.py
+│   │   │   ├── migrations/  [已折叠: 3 个文件]
+│   │   │   ├── seeds/  [已折叠: 3 个文件]
+│   │   │   ├── service/
+│   │   │   │   ├── ai_chat_service.py
+│   │   │   │   └── ai_model_service.py
+│   │   │   ├── utils/
+│   │   │   │   └── ai_util.py
+│   │   │   ├── plugin.yaml
+│   │   │   └── README.md
+│   │   ├── core/
+│   │   │   ├── artifacts/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── package.py
+│   │   │   │   ├── schema.py
+│   │   │   │   └── store.py
+│   │   │   ├── deployment/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── catalog.py
+│   │   │   │   ├── config.py
+│   │   │   │   ├── convergence.py
+│   │   │   │   ├── enablement.py
+│   │   │   │   ├── maintenance.py
+│   │   │   │   ├── service.py
+│   │   │   │   ├── state.py
+│   │   │   │   └── worker.py
+│   │   │   ├── discovery/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── registry.py
+│   │   │   │   └── scanner.py
+│   │   │   ├── lifecycle/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── jobs.py
+│   │   │   │   ├── migration.py
+│   │   │   │   ├── precheck.py
+│   │   │   │   ├── purge.py
+│   │   │   │   ├── script.py
+│   │   │   │   └── seed.py
+│   │   │   ├── management/
+│   │   │   │   ├── dao/
+│   │   │   │   │   ├── dao.py
+│   │   │   │   │   └── release_dao.py
+│   │   │   │   ├── entity/
+│   │   │   │   │   ├── do/
+│   │   │   │   │   └── vo/
+│   │   │   │   └── service/
+│   │   │   │       ├── config.py
+│   │   │   │       ├── gateway.py
+│   │   │   │       ├── logs.py
+│   │   │   │       ├── menus.py
+│   │   │   │       ├── release_view.py
+│   │   │   │       ├── router_metadata.py
+│   │   │   │       ├── service.py
+│   │   │   │       └── startup_gateway.py
+│   │   │   ├── manifest/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── menu_key.py
+│   │   │   │   ├── menu_tree.py
+│   │   │   │   ├── schema.py
+│   │   │   │   └── v2.py
+│   │   │   ├── native/
+│   │   │   │   ├── __init__.py
+│   │   │   │   └── wheel.py
+│   │   │   ├── runtime/
+│   │   │   │   ├── service/
+│   │   │   │   │   ├── lifecycle/
+│   │   │   │   │   ├── __init__.py
+│   │   │   │   │   ├── audit.py
+│   │   │   │   │   ├── batch.py
+│   │   │   │   │   ├── config.py
+│   │   │   │   │   ├── context.py
+│   │   │   │   │   ├── dependencies.py
+│   │   │   │   │   ├── dependency_container.py
+│   │   │   │   │   ├── facade.py
+│   │   │   │   │   ├── gateway.py
+│   │   │   │   │   ├── lifecycle_lock.py
+│   │   │   │   │   ├── migration.py
+│   │   │   │   │   ├── migration_store.py
+│   │   │   │   │   ├── precheck.py
+│   │   │   │   │   ├── query.py
+│   │   │   │   │   ├── responses.py
+│   │   │   │   │   └── tools.py
+│   │   │   │   ├── support/
+│   │   │   │   │   ├── payload/
+│   │   │   │   │   ├── __init__.py
+│   │   │   │   │   ├── batch_report.py
+│   │   │   │   │   ├── npm_package.py
+│   │   │   │   │   └── precheck.py
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── application.py
+│   │   │   │   ├── asgi.py
+│   │   │   │   ├── bootstrap.py
+│   │   │   │   ├── browser_session.py
+│   │   │   │   ├── bundle.py
+│   │   │   │   ├── callable.py
+│   │   │   │   ├── configuration.py
+│   │   │   │   ├── connections.py
+│   │   │   │   ├── diagnostics.py
+│   │   │   │   ├── diagnostics_query.py
+│   │   │   │   ├── diagnostics_store.py
+│   │   │   │   ├── entities.py
+│   │   │   │   ├── entrypoint.py
+│   │   │   │   ├── explicit.py
+│   │   │   │   ├── health.py
+│   │   │   │   ├── hooks.py
+│   │   │   │   ├── host_services.py
+│   │   │   │   ├── job_dispatcher.py
+│   │   │   │   ├── metrics.py
+│   │   │   │   ├── metrics_store.py
+│   │   │   │   ├── result.py
+│   │   │   │   ├── route_guard.py
+│   │   │   │   ├── startup.py
+│   │   │   │   ├── startup_coordination.py
+│   │   │   │   ├── startup_gateway.py
+│   │   │   │   └── task_cleanup.py
+│   │   │   ├── sdk/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── asgi.py
+│   │   │   │   ├── config.py
+│   │   │   │   ├── context.py
+│   │   │   │   ├── definition.py
+│   │   │   │   ├── request.py
+│   │   │   │   └── version.py
+│   │   │   ├── validation/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── dependencies.py
+│   │   │   │   ├── dependency_policy.py
+│   │   │   │   ├── manifest.py
+│   │   │   │   ├── menus.py
+│   │   │   │   ├── plugin_deps.py
+│   │   │   │   ├── python_requirements.py
+│   │   │   │   ├── result.py
+│   │   │   │   ├── structure.py
+│   │   │   │   └── versioning.py
+│   │   │   ├── __init__.py
+│   │   │   ├── capability.py
+│   │   │   ├── environment.py
+│   │   │   ├── frontend.py
+│   │   │   ├── state.py
+│   │   │   ├── types.py
+│   │   │   └── utils.py
+│   │   ├── examples/
+│   │   │   ├── python/
+│   │   │   │   ├── asgi_demo/
+│   │   │   │   │   ├── __init__.py
+│   │   │   │   │   ├── plugin.yaml
+│   │   │   │   │   └── README.md
+│   │   │   │   ├── bundle_demo/
+│   │   │   │   │   ├── web/
+│   │   │   │   │   ├── __init__.py
+│   │   │   │   │   ├── events.py
+│   │   │   │   │   ├── files.py
+│   │   │   │   │   ├── plugin.yaml
+│   │   │   │   │   └── README.md
+│   │   │   │   └── task_demo/
+│   │   │   │       ├── migrations/  [已折叠: 4 个文件]
+│   │   │   │       ├── web/
+│   │   │   │       ├── __init__.py
+│   │   │   │       ├── build_release.py
+│   │   │   │       ├── models.py
+│   │   │   │       ├── plugin.yaml
+│   │   │   │       ├── README.md
+│   │   │   │       ├── release-files.json
+│   │   │   │       └── service.py
+│   │   │   └── rust/
+│   │   │       └── rust_demo/
+│   │   │           ├── python/
+│   │   │           ├── src/
+│   │   │           ├── Cargo.toml
+│   │   │           ├── plugin.yaml
+│   │   │           ├── pyproject.toml
+│   │   │           └── README.md
+│   │   └── __init__.py
+│   ├── scripts/
+│   │   ├── build_native_plugin.py
+│   │   ├── migrate_job_fields.py
+│   │   ├── migrate_legacy_files.py
+│   │   ├── plugin_release_integration.py
+│   │   ├── plugin_task_integration.py
+│   │   └── verify_timezone_database.py
+│   ├── sql/
+│   │   ├── ruoyi-fastapi-pg.sql
+│   │   └── ruoyi-fastapi.sql
+│   ├── sub_applications/
+│   │   ├── handle.py
+│   │   └── staticfiles.py
+│   ├── tests/  [已折叠: 307 个文件]
+│   ├── utils/
+│   │   ├── api_annotation_util.py
+│   │   ├── api_response_header_util.py
+│   │   ├── client_ip_util.py
+│   │   ├── common_util.py
+│   │   ├── cron_util.py
+│   │   ├── crypto_util.py
+│   │   ├── dependency_util.py
+│   │   ├── excel_util.py
+│   │   ├── exception_util.py
+│   │   ├── file_util.py
+│   │   ├── gen_util.py
+│   │   ├── import_util.py
+│   │   ├── jwt_util.py
+│   │   ├── log_util.py
+│   │   ├── message_util.py
+│   │   ├── oidc_util.py
+│   │   ├── page_util.py
+│   │   ├── pwd_util.py
+│   │   ├── response_util.py
+│   │   ├── security_util.py
+│   │   ├── server_util.py
+│   │   ├── string_util.py
+│   │   ├── template_util.py
+│   │   ├── time_util.py
+│   │   ├── transport_crypto_util.py
+│   │   └── upload_util.py
+│   ├── .dockerignore
+│   ├── .env.dev
+│   ├── .env.dockermy
+│   ├── .env.dockerpg
+│   ├── .env.prod
+│   ├── alembic.ini
+│   ├── app.py
+│   ├── Dockerfile.my
+│   ├── Dockerfile.pg
+│   ├── pyproject.toml
+│   ├── requirements-pg.txt
+│   ├── requirements-test.txt
+│   ├── requirements.txt
+│   ├── ruff.toml
+│   └── server.py
+├── ruoyi-fastapi-frontend/
+│   └── vue3/
+│       ├── mobile/
+│       │   ├── src/
+│       │   │   ├── api/
+│       │   │   │   ├── system/
+│       │   │   │   └── login.js
+│       │   │   ├── pages/
+│       │   │   │   ├── common/
+│       │   │   │   ├── mine/
+│       │   │   │   ├── work/
+│       │   │   │   ├── index.vue
+│       │   │   │   ├── login.vue
+│       │   │   │   └── register.vue
+│       │   │   ├── plugins/
+│       │   │   │   ├── auth.js
+│       │   │   │   ├── index.js
+│       │   │   │   ├── modal.js
+│       │   │   │   └── tab.js
+│       │   │   ├── static/  [已折叠: 13 个文件]
+│       │   │   ├── store/
+│       │   │   │   ├── modules/
+│       │   │   │   └── index.js
+│       │   │   ├── utils/
+│       │   │   │   ├── auth.js
+│       │   │   │   ├── common.js
+│       │   │   │   ├── constant.js
+│       │   │   │   ├── dict.js
+│       │   │   │   ├── errorCode.js
+│       │   │   │   ├── permission.js
+│       │   │   │   ├── request.js
+│       │   │   │   ├── response.js
+│       │   │   │   ├── session.js
+│       │   │   │   ├── storage.js
+│       │   │   │   ├── time.js
+│       │   │   │   ├── transportCrypto.js
+│       │   │   │   ├── transportCryptoPolicy.js
+│       │   │   │   ├── transportForge.js
+│       │   │   │   ├── upload.js
+│       │   │   │   ├── validate.js
+│       │   │   │   └── webview.js
+│       │   │   ├── app.css
+│       │   │   ├── App.vue
+│       │   │   ├── auto-imports.d.ts
+│       │   │   ├── config.js
+│       │   │   ├── env.d.ts
+│       │   │   ├── main.ts
+│       │   │   ├── manifest.json
+│       │   │   ├── pages.json
+│       │   │   ├── permission.js
+│       │   │   ├── theme.json
+│       │   │   └── uni.scss
+│       │   ├── tests/  [已折叠: 3 个文件]
+│       │   ├── .editorconfig
+│       │   ├── .gitattributes
+│       │   ├── .gitignore
+│       │   ├── .npmrc
+│       │   ├── .prettierignore
+│       │   ├── .prettierrc.json
+│       │   ├── index.html
+│       │   ├── netlify.toml
+│       │   ├── package.json
+│       │   ├── pnpm-workspace.yaml
+│       │   ├── postcss.config.ts
+│       │   ├── README.md
+│       │   ├── stylelint.config.mjs
+│       │   ├── tailwind.config.ts
+│       │   ├── tsconfig.json
+│       │   └── vite.config.ts
+│       └── web/
+│           ├── bin/
+│           │   ├── build.bat
+│           │   ├── nginx.dockermy.conf
+│           │   ├── nginx.dockerpg.conf
+│           │   ├── package.bat
+│           │   └── run-web.bat
+│           ├── html/
+│           │   └── ie.html
+│           ├── plugins/
+│           │   └── ai/
+│           │       ├── api/
+│           │       ├── views/
+│           │       └── README.md
+│           ├── public/  [已折叠: 2 个文件]
+│           ├── src/
+│           │   ├── api/
+│           │   │   ├── monitor/
+│           │   │   ├── system/
+│           │   │   ├── tool/
+│           │   │   ├── authCenter.js
+│           │   │   ├── login.js
+│           │   │   └── menu.js
+│           │   ├── assets/  [已折叠: 117 个文件]
+│           │   ├── components/
+│           │   │   ├── Breadcrumb/
+│           │   │   ├── BusinessDateTimePicker/
+│           │   │   ├── BusinessFileUpload/
+│           │   │   ├── Crontab/
+│           │   │   ├── DictTag/
+│           │   │   ├── Editor/
+│           │   │   ├── ExcelImportDialog/
+│           │   │   ├── FileUpload/
+│           │   │   ├── Hamburger/
+│           │   │   ├── HeaderSearch/
+│           │   │   ├── IconSelect/
+│           │   │   ├── iFrame/
+│           │   │   ├── ImagePreview/
+│           │   │   ├── ImageUpload/
+│           │   │   ├── JsonEditor/
+│           │   │   ├── OAuthWorkspace/
+│           │   │   ├── Pagination/
+│           │   │   ├── ParentView/
+│           │   │   ├── PluginFrame/
+│           │   │   ├── RightToolbar/
+│           │   │   ├── RuoYi/
+│           │   │   ├── Screenfull/
+│           │   │   ├── SizeSelect/
+│           │   │   ├── SvgIcon/
+│           │   │   └── TreePanel/
+│           │   ├── directive/
+│           │   │   ├── common/
+│           │   │   ├── permission/
+│           │   │   └── index.js
+│           │   ├── layout/
+│           │   │   ├── components/
+│           │   │   └── index.vue
+│           │   ├── plugins/
+│           │   │   ├── auth.js
+│           │   │   ├── cache.js
+│           │   │   ├── download.js
+│           │   │   ├── index.js
+│           │   │   ├── modal.js
+│           │   │   └── tab.js
+│           │   ├── router/
+│           │   │   └── index.js
+│           │   ├── store/
+│           │   │   ├── modules/
+│           │   │   └── index.js
+│           │   ├── utils/
+│           │   │   ├── generator/
+│           │   │   ├── auth.js
+│           │   │   ├── authCenterAccess.js
+│           │   │   ├── dict.js
+│           │   │   ├── dynamicTitle.js
+│           │   │   ├── errorCode.js
+│           │   │   ├── index.js
+│           │   │   ├── job.js
+│           │   │   ├── jsencrypt.js
+│           │   │   ├── noticeHtml.js
+│           │   │   ├── oauthUri.js
+│           │   │   ├── passwordRule.js
+│           │   │   ├── permission.js
+│           │   │   ├── pluginBridge.d.ts
+│           │   │   ├── pluginBridge.js
+│           │   │   ├── pluginBridge.sdk.json
+│           │   │   ├── pluginPlanFormatter.js
+│           │   │   ├── pluginReleaseFormatter.js
+│           │   │   ├── pluginSse.js
+│           │   │   ├── pluginViewResolver.js
+│           │   │   ├── request.js
+│           │   │   ├── ruoyi.js
+│           │   │   ├── scroll-to.js
+│           │   │   ├── theme.js
+│           │   │   ├── time.js
+│           │   │   ├── transportCrypto.js
+│           │   │   ├── transportCryptoPolicy.js
+│           │   │   ├── transportPath.js
+│           │   │   └── validate.js
+│           │   ├── views/
+│           │   │   ├── auth-center/
+│           │   │   ├── dashboard/
+│           │   │   ├── error/
+│           │   │   ├── monitor/
+│           │   │   ├── redirect/
+│           │   │   ├── system/
+│           │   │   ├── tool/
+│           │   │   ├── lock.vue
+│           │   │   ├── login.vue
+│           │   │   └── register.vue
+│           │   ├── App.vue
+│           │   ├── main.js
+│           │   ├── permission.js
+│           │   └── settings.js
+│           ├── tests/  [已折叠: 26 个文件]
+│           ├── vite/
+│           │   └── plugins/
+│           │       ├── auto-import.js
+│           │       ├── compression.js
+│           │       ├── index.js
+│           │       ├── monaco-environment.js
+│           │       ├── setup-extend.js
+│           │       └── svg-icon.js
+│           ├── .dockerignore
+│           ├── .editorconfig
+│           ├── .env.development
+│           ├── .env.docker
+│           ├── .env.production
+│           ├── .env.staging
+│           ├── .gitattributes
+│           ├── .gitignore
+│           ├── .prettierignore
+│           ├── .prettierrc.json
+│           ├── Dockerfile
+│           ├── FORMATTING.md
+│           ├── frontend.code-workspace
+│           ├── index.html
+│           ├── LICENSE
+│           ├── package.json
+│           ├── pnpm-workspace.yaml
+│           └── vite.config.js
+├── ruoyi-fastapi-test/
+│   ├── common/
+│   │   ├── __init__.py
+│   │   ├── base_page_test.py
+│   │   ├── browser_harness.py
+│   │   ├── config.py
+│   │   ├── login_helper.py
+│   │   ├── page_catalog.py
+│   │   └── ui.py
+│   ├── frontend/
+│   │   ├── logout-behavior.mjs
+│   │   ├── mobile-behavior.mjs
+│   │   └── mobile-harness.mjs
+│   ├── monitor/
+│   │   ├── __init__.py
+│   │   ├── test_cache_list.py
+│   │   ├── test_cache_monitor.py
+│   │   ├── test_job_management.py
+│   │   ├── test_oauth_audit.py
+│   │   ├── test_online_user.py
+│   │   ├── test_server_monitor.py
+│   │   └── test_transport_crypto.py
+│   ├── system/
+│   │   ├── __init__.py
+│   │   ├── page.py
+│   │   ├── test_config_management.py
+│   │   ├── test_dept_management.py
+│   │   ├── test_dict_management.py
+│   │   ├── test_file_management.py
+│   │   ├── test_log_management.py
+│   │   ├── test_menu_management.py
+│   │   ├── test_notice_management.py
+│   │   ├── test_oauth_management.py
+│   │   ├── test_plugin_management.py
+│   │   ├── test_post_management.py
+│   │   ├── test_role_management.py
+│   │   └── test_user_management.py
+│   ├── time-contract/
+│   │   ├── contract.mjs
+│   │   ├── fixtures.json
+│   │   └── run-host-timezones.mjs
+│   ├── tool/
+│   │   ├── __init__.py
+│   │   ├── test_build.py
+│   │   ├── test_code_gen.py
+│   │   └── test_swagger.py
+│   ├── conftest.py
+│   ├── disable_captcha.sql
+│   ├── docker-compose.test.my.yml
+│   ├── docker-compose.test.pg.yml
+│   ├── docker.env
+│   ├── prepare_e2e_compose.py
+│   ├── pytest.ini
+│   ├── README.md
+│   ├── requirements.txt
+│   ├── ruff.toml
+│   ├── test_account_pages.py
+│   ├── test_browser_harness.py
+│   ├── test_code_gen_harness.py
+│   ├── test_login.py
+│   ├── test_pages.py
+│   ├── test_plugin_network_harness.py
+│   ├── test_plugin_response_contract.py
+│   └── test_timezone.py
+├── scripts/
+│   └── windows-service-register.ps1
+├── .gitignore
+├── .nvmrc
+├── AGENTS.md
+├── CHANGELOG.md
+├── docker-compose.my.yml
+├── docker-compose.pg.yml
+├── docker.env
+├── LICENSE
+├── README.md
+├── tree.py
+└── tree.txt
+
+# 237 个目录, 850 个文件 (深度<=6)

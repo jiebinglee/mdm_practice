@@ -1,0 +1,5 @@
+digraph "classes_application" {
+rankdir=BT
+charset="utf-8"
+"sub_applications.staticfiles.SecureStaticFiles" [color="black", fontcolor="black", label=<{SecureStaticFiles|DOWNLOAD_ONLY_EXTENSIONS : set<br ALIGN="LEFT"/>|get_response(path: str, scope: Scope): Response<br ALIGN="LEFT"/>}>, shape="record", style="solid"];
+}

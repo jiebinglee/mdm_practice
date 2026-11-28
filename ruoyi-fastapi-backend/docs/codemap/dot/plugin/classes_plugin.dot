@@ -1,0 +1,5 @@
+digraph "classes_plugin" {
+rankdir=BT
+charset="utf-8"
+"module_plugin.service.plugin_service.PluginOperationService" [color="black", fontcolor="black", label=<{PluginOperationService|runtime_service : PluginRuntimeService<br ALIGN="LEFT"/>|diagnose_plugin_with_audit_services(query_db: AsyncSession, plugin_id: str): PluginDiagnoseResponse<br ALIGN="LEFT"/>get_plugin_operation_dict_services(query_db: AsyncSession): dict[str, str]<br ALIGN="LEFT"/>}>, shape="record", style="solid"];
+}
