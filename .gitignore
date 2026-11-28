@@ -154,3 +154,4 @@ cython_debug/
 .opencode/
 .qoder/
 .trae/
+ruoyi-fastapi-backend/docs/_generated/
