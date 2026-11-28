@@ -7,7 +7,7 @@
 |---|---|---|---|
 | 1 分区与可复用能力 | 2026-11-19 | 2c101d9（chore/cleanup-remove-react-vue2-keep-vue3） | 最新 |
 | 2 新增业务模块清单 | 2026-11-29 | c737142（chore/cleanup-remove-react-vue2-keep-vue3） | 最新 |
-| 3 启动命令与定时任务 | 未生成 | - | 未生成 |
+| 3 启动命令与定时任务 | 2026-11-29 | 5b7fa1f（chore/cleanup-remove-react-vue2-keep-vue3） | 最新 |
 
 ## 第一部分：代码分区与可复用能力
 
@@ -171,3 +171,352 @@
 - **新增菜单须同步 E2E 页面目录。** 岗位已在 MENU_PAGES 登记；test_every_builtin_menu_has_a_page_case() 对服务端内置菜单路径集合做严格相等断言，新增同类菜单却不加目录用例会使完整 E2E 失败，岗位 CRUD 用例也不能替代该目录检查。见 [ruoyi-fastapi-test/common/page_catalog.py](../ruoyi-fastapi-test/common/page_catalog.py#L16-L20)、[ruoyi-fastapi-test/test_pages.py](../ruoyi-fastapi-test/test_pages.py)、[ruoyi-fastapi-test/system/test_post_management.py](../ruoyi-fastapi-test/system/test_post_management.py)。
 
 ## 启动命令与定时任务
+
+本节只整理 PostgreSQL 部署路径，依据文档、CI 与当前源码，不代表服务已经启动或命令已经验证。业务后台任务写在 module_task 包中，由独立 Worker 执行，**不自行另起调度器、线程调度或常驻循环**；目录权限与新增功能的确认流程分别见 [AGENTS.md「目录与权限」](../AGENTS.md#目录与权限)、[AGENTS.md「何时走 OpenSpec」](../AGENTS.md#何时走-openspec)。
+
+### 启动命令与环境
+
+#### 运行前准备
+
+- **Python 与虚拟环境。** [ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md) 要求 Python 3.10–3.14、先进入后端根目录并创建／激活虚拟环境；已有环境可以复用，不要求固定名称。后端 CI 覆盖相同版本范围；[ruoyi-fastapi-backend/pyproject.toml](../ruoyi-fastapi-backend/pyproject.toml) 声明最低 Python 3.10，并提供 `ruoyi = "cli.main:main"` 控制台入口。下列命令原样来自 CLI 文档，每个新终端都须激活同一环境。
+
+  ```powershell
+  # 工作目录：C:\Projects\MDM\ruoyi-fastapi-backend；创建环境
+  python -m venv .venv
+  # 工作目录：C:\Projects\MDM\ruoyi-fastapi-backend；激活环境
+  .\.venv\Scripts\Activate.ps1
+  # 工作目录：C:\Projects\MDM\ruoyi-fastapi-backend；安装 PostgreSQL 运行依赖
+  python -m pip install -r requirements-pg.txt
+  ```
+
+  [ruoyi-fastapi-backend/requirements-pg.txt](../ruoyi-fastapi-backend/requirements-pg.txt) 已包含项目自身安装项 `.`，无需再额外安装项目才能获得 CLI；安装依赖与运行命令应使用同一个虚拟环境。
+- **配置文件选择。** `--env=dev` 选择 [ruoyi-fastapi-backend/.env.dev](../ruoyi-fastapi-backend/.env.dev)，`--env=prod` 选择 [ruoyi-fastapi-backend/.env.prod](../ruoyi-fastapi-backend/.env.prod)，`--env=dockerpg` 选择 [ruoyi-fastapi-backend/.env.dockerpg](../ruoyi-fastapi-backend/.env.dockerpg)。选择逻辑、未指定时默认 `dev` 及本地覆盖加载顺序见 [ruoyi-fastapi-backend/config/env.py](../ruoyi-fastapi-backend/config/env.py#L758-L792)。配置优先级为 **外部环境变量 > 对应环境的本地覆盖文件 > 共享环境文件**；`--env` 选择文件，实际应用环境还要看加载后的 `APP_ENV`，不能把两者混为一谈。
+- **本机 PostgreSQL。** 按 [ruoyi-fastapi-backend/docs/local_postgresql.md](../ruoyi-fastapi-backend/docs/local_postgresql.md)，将本机 PostgreSQL 的 `DB_SOURCES` 放入 [ruoyi-fastapi-backend/.env.dev.local](../ruoyi-fastapi-backend/.env.dev.local)，启动参数仍为 `--env=dev`；本地覆盖只改数据库时，Redis 等配置继续沿用共享开发配置。该文件由 [.gitignore](../.gitignore#L110) 排除，不提交或复制其中的凭据。仅指定 `--env=dev` 不等于已经完成 PostgreSQL 连接配置；配置连接也不会创建数据库、表或种子数据。
+- **依赖与就绪。** PostgreSQL、Redis 必须可用，Web／CLI／Worker 使用同一部署的数据库、Redis、任务代码和依赖。启动调度前须已有 `sys_job`、`sys_job_sync`、`sys_job_execution`、`sys_job_log` 等相关表；Worker 不建表、不升级表。PostgreSQL 初始化入口是 [ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql](../ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql)，它包含 `drop table`，不是已有库可重跑的升级脚本；已有库交付流程见本节 R2。
+- **文件与调度命名空间。** 文件任务与 Web 必须访问同一存储；本机两进程均在后端根目录运行，容器共用挂载到 `/app/vf_admin` 的存储。独立部署不得共用 `SCHEDULER_KEY_PREFIX`；同一部署的 Web／CLI／Worker 必须保持其一致。来源：[ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md)、[docker-compose.pg.yml](../docker-compose.pg.yml)。
+
+#### Web 与 Worker 分开启动
+
+Web 命令来源：[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md)、[ruoyi-fastapi-backend/docs/local_postgresql.md](../ruoyi-fastapi-backend/docs/local_postgresql.md)；原始应用入口及工厂见 [ruoyi-fastapi-backend/app.py](../ruoyi-fastapi-backend/app.py)、[ruoyi-fastapi-backend/server.py](../ruoyi-fastapi-backend/server.py)。
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-backend；终端一，已激活虚拟环境
+ruoyi app run --env=dev
+```
+
+Worker 命令来源：[ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md)、[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md)；另开终端，激活相同环境，使用相同配置。
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-backend；终端二，已激活同一虚拟环境
+ruoyi job worker --env=dev
+```
+
+两条命令均接管前台进程，不使用普通 CLI 的 `--output` 参数。Web 不初始化、选主或关闭调度器；停止 Web 不等于停止 Worker。Worker 只有取得调度租约、完成初次数据库读取与同步后才可调度，进程存活或 Web HTTP 可用都不能代替这一就绪条件。
+
+PostgreSQL 容器入口分别由 [ruoyi-fastapi-backend/Dockerfile.pg](../ruoyi-fastapi-backend/Dockerfile.pg) 和 [docker-compose.pg.yml](../docker-compose.pg.yml) 定义。以下是入口参数的 PowerShell 表示，**不是要求在 Windows 宿主机进入 `/app`，也不是要求容器安装 PowerShell**；实际由容器分别启动两个进程。
+
+```powershell
+# 工作目录：/app（ruoyi-backend-pg 容器）；Dockerfile 的 Web 入口
+ruoyi app run --env=dockerpg
+# 工作目录：/app（ruoyi-scheduler-pg 容器）；Compose 的独立 Worker 入口
+ruoyi job worker --env=dockerpg
+```
+
+根 [docker-compose.pg.yml](../docker-compose.pg.yml) 提供 PostgreSQL、Redis、Web、Worker 和 Vue3 Web 前端；[docker.env](../docker.env) 仅保留旧调用的框架变量兼容，不是后端数据库配置入口。Compose 等待 PostgreSQL／Redis 健康，但 Worker 对 Web 仅要求 `service_started`，不证明任务表、HTTP 或调度已经就绪。Worker 不暴露 HTTP 端口，采用 `unless-stopped` 和 25 秒外部停止宽限；内部清理预算默认 15 秒，强制退出后仍须核对执行结果。
+
+### Web、Worker 与协调机制
+
+| 组件 | 职责与边界 | 来源 |
+|---|---|---|
+| Web | FastAPI 工厂、路由／权限、数据库与缓存初始化、插件 HTTP 生命周期，以及日志消费、OIDC 等应用后台资源；任务管理只校验／保存配置或提交执行请求，不在请求进程执行业务任务。 | [ruoyi-fastapi-backend/server.py](../ruoyi-fastapi-backend/server.py)、[ruoyi-fastapi-backend/module_admin/service/job_service.py](../ruoyi-fastapi-backend/module_admin/service/job_service.py) |
+| Web application leader | ApplicationLeaderCoordinator 获取、续期、失锁后重新竞争 Web 应用租约；OIDC 密钥生命周期与退出通知重试等循环仅在当前应用 leader 执行业务。它不导入调度器，也不代持调度租约；不能把 Web 的所有初始化或日志消费都说成只由 leader 执行。 | [ruoyi-fastapi-backend/config/application_leader.py](../ruoyi-fastapi-backend/config/application_leader.py)、[ruoyi-fastapi-backend/module_identity/service/runtime_service.py](../ruoyi-fastapi-backend/module_identity/service/runtime_service.py)、[ruoyi-fastapi-backend/module_admin/service/log_service.py](../ruoyi-fastapi-backend/module_admin/service/log_service.py) |
+| Worker | serve_worker() 只初始化任务需要的数据库／Redis／SchedulerManager；取得调度租约的候选进程才启动 APScheduler、同步配置、触发定时任务和派发手动请求。不会启动 FastAPI、执行 Web／插件 HTTP 生命周期或依赖 Web 进程内状态。 | [ruoyi-fastapi-backend/config/scheduler/worker.py](../ruoyi-fastapi-backend/config/scheduler/worker.py)、[ruoyi-fastapi-backend/config/scheduler/manager.py](../ruoyi-fastapi-backend/config/scheduler/manager.py) |
+| Worker lease | 调度键为 `<SCHEDULER_KEY_PREFIX>:leader:lock`，默认 `scheduler:leader:lock`，与 Web 的 `app:startup:lock` 独立。SchedulerLeaseGuard 在独立守护线程续租并监测事件循环停滞；失锁／续期故障／停滞时 fail-closed 终止本 Worker，实际调用前再次核对调度代次及数据库执行占用。 | [ruoyi-fastapi-backend/config/env.py](../ruoyi-fastapi-backend/config/env.py#L198-L230)、[ruoyi-fastapi-backend/common/constant.py](../ruoyi-fastapi-backend/common/constant.py)、[ruoyi-fastapi-backend/config/scheduler/lease.py](../ruoyi-fastapi-backend/config/scheduler/lease.py)、[ruoyi-fastapi-backend/config/scheduler/executors.py](../ruoyi-fastapi-backend/config/scheduler/executors.py) |
+| Command client | SchedulerCommandClient 只建立短生命周期 Redis 连接发送最佳努力 PubSub 唤醒，不创建调度运行时。通知失败不会回滚已提交的配置／执行请求；数据库才是事实来源。 | [ruoyi-fastapi-backend/config/scheduler/client.py](../ruoyi-fastapi-backend/config/scheduler/client.py)、[ruoyi-fastapi-backend/module_admin/service/job_service.py](../ruoyi-fastapi-backend/module_admin/service/job_service.py) |
+
+协调链路如下：
+
+1. **配置变更：** JobService 在同一事务保存 `sys_job` 和 `sys_job_sync` 的版本／摘要，提交后调用 `request_scheduler_sync()`；Worker 重新读库并注册、更新或移除本地计划，再保存已应用版本／错误。`saved=true` 不是调度已生效，要核对 `syncStatus=applied` 与版本。
+2. **手动执行：** Web 先将已保存配置的快照作为 `pending` 请求写入 `sys_job_execution`，提交后唤醒派发；Worker 领取请求并执行，接口返回的 `executionId` 用于后续追踪。每次重复提交都是新的请求，不能因为通知超时就盲目再次提交。
+3. **漏通知补偿：** PubSub 不是可靠队列，默认配置同步间隔 30 秒、执行请求扫描间隔 1 秒；通知丢失后仍由周期扫描观察持久化状态，不承诺固定时限内一定执行。来源：[ruoyi-fastapi-backend/config/scheduler/synchronization.py](../ruoyi-fastapi-backend/config/scheduler/synchronization.py)、[ruoyi-fastapi-backend/config/scheduler/dispatcher.py](../ruoyi-fastapi-backend/config/scheduler/dispatcher.py)、[ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md)。
+
+同一部署可以有多个候选 Worker，但只能有一个持租约的活跃调度者；仅限制容器数量不能替代租约。数据库执行占用与计划时刻去重也不等于业务副作用的“恰好一次”：过期的 `submitted` 请求可恢复为待派发，过期的 `running` 记录标为 `unknown`，不自动重放。业务任务必须具备幂等与结果核对能力；来源：[ruoyi-fastapi-backend/module_admin/dao/job_runtime_dao.py](../ruoyi-fastapi-backend/module_admin/dao/job_runtime_dao.py)、[ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md)。
+
+### 业务定时任务怎么写
+
+#### 任务函数与允许调用范围
+
+1. 在 module_task 包内编写可导入的模块级 `def` 或 `async def` 函数，参数须能由 JSON 数组／对象表达，调用目标使用完整 Python 函数路径，**不带括号或参数拼接**。异步函数使用默认异步执行器，同步函数可以使用默认线程池或 `processpool`；进程池和持久化存储还要求函数引用、参数与触发器可序列化。校验入口为 [ruoyi-fastapi-backend/config/scheduler/job_adapter.py](../ruoyi-fastapi-backend/config/scheduler/job_adapter.py)。
+2. 任务入口只组织后台执行，业务规则仍在服务层；异步数据库访问复用 DataSourceRegistry.session() 及现有服务，不从 Web 全局变量借会话，不在异步函数里调用阻塞数据库／网络操作。[ruoyi-fastapi-backend/module_task/file_task.py](../ruoyi-fastapi-backend/module_task/file_task.py) 的 scan_retention_reminders()、purge_recycle_bin() 展示分批调用文件服务，最多循环 100 批；reconcile_file_storage() 调用 FileReconcileService 的既有定时核对入口。日志复用项目 logger。
+3. [ruoyi-fastapi-backend/module_task/scheduler_test.py](../ruoyi-fastapi-backend/module_task/scheduler_test.py) 提供 `job(*args, **kwargs)` 与 `async_job(*args, **kwargs)` 两个真实同步／异步示例，当前通过标准输出演示参数和执行时间；生产业务日志参照文件任务，不把演示中的 print() 当作新的日志规范。
+4. **新增包内业务任务不需要修改 JobConstant.JOB_WHITE_LIST。** [ruoyi-fastapi-backend/common/constant.py](../ruoyi-fastapi-backend/common/constant.py#L80-L132) 的实际值是 `['module_task']`，不是逐函数列表；validate_allowed_target() 按带点的完整包前缀 `module_task.` 匹配，import_function() 用 importlib.import_module() 导入目标所在模块。因此在该包内新增可导入文件／函数，再配置完整调用目标即可，无需扩展底座白名单、修改应用入口或手工注册 SchedulerManager。现有 [ruoyi-fastapi-backend/module_task/__init__.py](../ruoyi-fastapi-backend/module_task/__init__.py) 导入两个样例模块，但不是动态导入新子模块的必需注册表；证据见 [ruoyi-fastapi-backend/config/scheduler/job_adapter.py](../ruoyi-fastapi-backend/config/scheduler/job_adapter.py#L85-L128)。
+5. 白名单前缀检查不替代函数存在／可调用、签名、参数及调度配置校验；管理新增／普通编辑还复用 JobService._validate_job()。直接把调用目标放到 module_task 包外会被现有管理白名单拒绝；可在任务包内写薄入口调用业务服务，不能为此绕过校验或擅自改底座。新增功能／业务规则仍先按 [AGENTS.md「何时走 OpenSpec」](../AGENTS.md#何时走-openspec) 确认方案。
+
+#### 后台管理配置与真实示例
+
+在后台“系统监控 → 定时任务”（路由 `/monitor/job`）新增／修改任务。页面、权限按钮和参数解析见 [ruoyi-fastapi-frontend/vue3/web/src/views/monitor/job/index.vue](../ruoyi-fastapi-frontend/vue3/web/src/views/monitor/job/index.vue)、[ruoyi-fastapi-frontend/vue3/web/src/utils/job.js](../ruoyi-fastapi-frontend/vue3/web/src/utils/job.js)，后端管理复用 [ruoyi-fastapi-backend/module_admin/controller/job_controller.py](../ruoyi-fastapi-backend/module_admin/controller/job_controller.py)、[ruoyi-fastapi-backend/module_admin/service/job_service.py](../ruoyi-fastapi-backend/module_admin/service/job_service.py)。
+
+| 配置项 | 当前含义 |
+|---|---|
+| jobName／jobGroup | 同一业务分组内任务名称唯一；业务分组默认 default。 |
+| invokeTarget | 完整可导入函数路径，例如 `module_task.file_task.scan_retention_reminders`。 |
+| jobArgs／jobKwargs | JSON 数组／JSON 对象；数组作为位置参数，对象键须对应函数参数，不使用逗号拼接或 Python 表达式。 |
+| cronExpression／timeZone | Quartz Cron 表达式与 IANA 时区，示例为 `0 0 1 * * ?`、`Asia/Shanghai`；理论预览不是实际已安排的下次执行。 |
+| jobStore／jobExecutor | 存储为 default／sqlalchemy／redis，执行器为 default／processpool；异步函数强制使用 default。业务分组与存储是不同字段。 |
+| misfireGraceTime／coalesce／maxInstances | 分别为允许延迟秒数（null 不限）、是否合并积压计划、任务最大并发数（至少 1，定时与手动共享约束）；超限可被拒绝，不承诺排队。旧 misfirePolicy／concurrent 字段已被模型拒绝。 |
+| status | `0` 正常／启用，`1` 暂停；管理新增默认暂停。保存后先检查同步状态，再启用或提交“执行一次”。 |
+
+字段与校验来源：[ruoyi-fastapi-backend/module_admin/entity/vo/job_vo.py](../ruoyi-fastapi-backend/module_admin/entity/vo/job_vo.py)、[ruoyi-fastapi-backend/config/scheduler/job_adapter.py](../ruoyi-fastapi-backend/config/scheduler/job_adapter.py)。以下配置值来自真实任务及 PostgreSQL 初始化种子，不是虚构的注册函数：
+
+| 调用目标 | jobArgs | jobKwargs | 种子 Cron／状态 |
+|---|---|---|---|
+| `module_task.scheduler_test.job` | `["new"]` | `{"test": 111}` | `0/20 * * * * ?`；暂停。另有无参及 `["test"]` 两条种子。 |
+| `module_task.scheduler_test.async_job` | 可按其 `*args` 配置数组 | 可按其 `**kwargs` 配置对象 | 函数存在，但当前初始化 SQL 没有该异步示例的种子计划。 |
+| `module_task.file_task.scan_retention_reminders` | `[]` | `{"remind_days": 7, "batch_size": 500}` | `0 0 1 * * ?`；启用，每天 01:00。 |
+| `module_task.file_task.purge_recycle_bin` | `[]` | `{"retention_days": 30, "batch_size": 100}` | `0 0 2 * * ?`；暂停。永久清理有真实删除副作用。 |
+| `module_task.file_task.reconcile_file_storage` | `[]` | `{"check_hash": false}` | `0 0 3 * * ?`；暂停。 |
+
+以上种子时区均为 `Asia/Shanghai`；来源：[ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql](../ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql#L875-L880)、[ruoyi-fastapi-backend/module_task/file_task.py](../ruoyi-fastapi-backend/module_task/file_task.py)、[ruoyi-fastapi-backend/module_task/scheduler_test.py](../ruoyi-fastapi-backend/module_task/scheduler_test.py)。
+
+#### 通过 PostgreSQL 配置调度
+
+新库初始化 SQL 已直接将完整调用目标、JSON 参数、Cron、时区和执行策略写入 `sys_job`，Worker 从数据库同步并调用 SchedulerJobs.register_job()，业务函数不自行调用 add_job()。下面两条是 [ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql](../ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql#L877-L878) 的**原始种子示例，仅用于说明字段与配置方式**；已有库已有这些 ID，不可作为可直接重跑的新增命令，更不能重跑整份初始化 SQL。
+
+```sql
+insert into sys_job values(3, '系统默认（多参）', 'default', 'default', 'default', 'module_task.scheduler_test.job', '["new"]',  '{"test": 111}', '0/20 * * * * ?', 'Asia/Shanghai', 1, false, 1, '1', 'admin', current_timestamp, '', null, '');
+insert into sys_job values(4, '文件保留期限提醒', 'default', 'default', 'default', 'module_task.file_task.scan_retention_reminders', '[]', '{"remind_days": 7, "batch_size": 500}', '0 0 1 * * ?', 'Asia/Shanghai', 1, false, 1, '0', 'admin', current_timestamp, '', null, '每天扫描即将到期和已到期的受保护文件');
+```
+
+已有库优先通过管理界面配置，保留权限、提交前校验、同事务版本记录与提交后通知。经批准的 SQL 配置数据变更应按真实表字段提供完整合法配置；它不经过管理入口的提交前白名单／签名校验，不能借此配置未批准目标。Worker 的周期全量扫描会读取已提交的最新配置，lock_job() 核对摘要并维护版本；也可使用 CLI 文档已有的同步请求，**只请求重读，不等待生效**：
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-backend；来源：CLI 文档的 job sync 示例
+ruoyi job sync --env=dev --yes
+```
+
+来源：[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md)、[ruoyi-fastapi-backend/config/scheduler/synchronization.py](../ruoyi-fastapi-backend/config/scheduler/synchronization.py)、[ruoyi-fastapi-backend/config/scheduler/jobs.py](../ruoyi-fastapi-backend/config/scheduler/jobs.py)、[ruoyi-fastapi-backend/module_admin/dao/job_runtime_dao.py](../ruoyi-fastapi-backend/module_admin/dao/job_runtime_dao.py)。涉及已有库结构变更／新增迁移文件的交付方式仍为 R2，不在此自行决定。
+
+#### 如何确认已经执行
+
+| 核对入口／表 | 能确认什么 | 来源 |
+|---|---|---|
+| 同步状态／sys_job_sync | configVersion、appliedVersion、syncStatus、syncError、实际计划的观测时刻；pending／failed 不是已应用，Cron 理论预览也不是执行证明。 | [ruoyi-fastapi-backend/module_admin/entity/do/job_runtime_do.py](../ruoyi-fastapi-backend/module_admin/entity/do/job_runtime_do.py)、[ruoyi-fastapi-backend/module_admin/service/job_service.py](../ruoyi-fastapi-backend/module_admin/service/job_service.py) |
+| 运行记录／sys_job_execution | 按 executionId 核对 source（manual／cron）、status、计划／开始／结束时刻、耗时和 message；任务删除后仍可按执行 ID 查询。pending、submitted、running 均非成功终态；success／failed、missed、rejected、cancelled、unknown 分别表达结果或未执行原因。 | [ruoyi-fastapi-backend/module_admin/entity/do/job_runtime_do.py](../ruoyi-fastapi-backend/module_admin/entity/do/job_runtime_do.py)、[ruoyi-fastapi-frontend/vue3/web/src/utils/job.js](../ruoyi-fastapi-frontend/vue3/web/src/utils/job.js) |
+| 调度日志／sys_job_log | 任务与执行 ID、调用配置快照、计划／实际时刻、耗时、异常；此表 status 为 `0` 正常、`1` 失败，不是执行记录的英文状态。执行状态与日志分别落库，短时无日志不能反推未执行。 | [ruoyi-fastapi-backend/config/scheduler/listener.py](../ruoyi-fastapi-backend/config/scheduler/listener.py)、[ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql](../ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql#L953-L1001)、[ruoyi-fastapi-test/monitor/test_job_management.py](../ruoyi-fastapi-test/monitor/test_job_management.py) |
+| Worker 进程日志与业务结果 | 核对启动同步、失锁／停滞／异常，以及文件任务自身完成日志和实际业务状态。内部 `_scheduler_job_sync`／`_scheduler_execution_dispatch` 不进入普通业务调度日志，不能只因日志表没有它们就认为没有扫描。 | [ruoyi-fastapi-backend/config/scheduler/manager.py](../ruoyi-fastapi-backend/config/scheduler/manager.py)、[ruoyi-fastapi-backend/config/scheduler/listener.py](../ruoyi-fastapi-backend/config/scheduler/listener.py)、[ruoyi-fastapi-backend/module_task/file_task.py](../ruoyi-fastapi-backend/module_task/file_task.py) |
+
+### 本节待确认事项
+
+| 编号 | 两边说法与出处 | 待确认处理 |
+|---|---|---|
+| R1【待确认】启动自检口径 | [.github/instructions/backend.instructions.md](../.github/instructions/backend.instructions.md) 的 §8 仍用 `python app.py --env=dev` 自检，未列独立 Worker；[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md) 推荐 `ruoyi app run --env=dev`，并明确其与原入口等价；[ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md) 要求另起 Worker，[ruoyi-fastapi-backend/app.py](../ruoyi-fastapi-backend/app.py) 也仍支持原入口。 | 统一推荐入口与 Web／Worker 分别自检的文档口径；不是宣称旧入口已经失效。后端指令文件只用于发现差异，不作为本节命令依据。 |
+| R2【待确认】已有库初始化／迁移交付 | [ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md) 要求启动前完成初始化／迁移，[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md) 的 §4.3 给出 revision／upgrade 示例；但 [AGENTS.md「编码规范」](../AGENTS.md#编码规范) 明确 PostgreSQL SQL 脚本或 Alembic 方式尚未定，决策前不得自行新增迁移文件。 | 确认已有库的迁移基线、方式与交付步骤；CLI 入口存在不等于项目已有可直接使用的迁移基线。不得用重跑含 drop table 的初始化 SQL 代替升级。 |
+| R3【待确认】改动模块的精确 pytest 目标 | [AGENTS.md「命令」](../AGENTS.md#命令) 只规定日常跑改动模块；[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md#L538-L556) 唯一单文件原例为 `ruoyi dev test tests/test_log_sanitize_util.py`，而当前文件实际位于 [ruoyi-fastapi-backend/tests/utils/test_log_sanitize_util.py](../ruoyi-fastapi-backend/tests/utils/test_log_sanitize_util.py)。源码允许传多个测试路径，但 CI／上述文档没有通用的业务模块专用命令表。 | 修正 CLI 过期示例，并按实际改动确认目录／文件目标；下节保留有效的原文关键字筛选示例，不把自行替换路径后的组合冒充已有原命令。 |
+| R4【待确认】岗位独立 E2E 命令 | [ruoyi-fastapi-test/system/test_post_management.py](../ruoyi-fastapi-test/system/test_post_management.py) 已确认函数 test_post_management_page() 且标记为 e2e；[ruoyi-fastapi-test/README.md](../ruoyi-fastapi-test/README.md) 和 [.github/workflows/ci-e2e.yml](../.github/workflows/ci-e2e.yml) 只给出包含岗位的完整 `-m e2e` 命令，没有岗位文件／节点专用原命令。 | 确认并纳入岗位专用执行入口；本节提供可原样引用的完整命令，不将推导出来的单文件／节点命令写成既有文档事实。 |
+| R5【待确认】完整 E2E 的独立 Worker 就绪 | [ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md) 明确 Web 不调度；根 [docker-compose.pg.yml](../docker-compose.pg.yml) 有独立 Worker，但 [ruoyi-fastapi-test/docker-compose.test.pg.yml](../ruoyi-fastapi-test/docker-compose.test.pg.yml) 只有前端、Web、PostgreSQL、Redis，[ruoyi-fastapi-test/prepare_e2e_compose.py](../ruoyi-fastapi-test/prepare_e2e_compose.py) 隔离这些已有服务而不新增 Worker。与此同时 [.github/workflows/ci-e2e.yml](../.github/workflows/ci-e2e.yml) 跑完整 e2e，[ruoyi-fastapi-test/monitor/test_job_management.py](../ruoyi-fastapi-test/monitor/test_job_management.py) 等待调度同步、执行 success 和日志落库。 | 确认测试环境的 Worker 启动、共享配置／存储与就绪验证如何补齐；仅静态发现缺口，未实际运行，不能据此报告某次 CI 已失败或已通过。岗位 CRUD 本身不依赖调度，但完整 E2E 不可只验证 Web 就绪。 |
+
+### 检查与测试命令
+
+下列命令保留文档／CI 的原始参数；代码块注释为每条命令标明工作目录，来源在对应块前列出。测试范围须区分“全部后端测试路径”“CI 常规单元／契约集合”和“完整浏览器 E2E”，不能互相代称。测试前在所用环境准备 PostgreSQL 运行依赖、[ruoyi-fastapi-backend/requirements-test.txt](../ruoyi-fastapi-backend/requirements-test.txt) 与被测插件依赖；CI 的 AI 插件依赖安装步骤见 [.github/workflows/ci-backend.yml](../.github/workflows/ci-backend.yml)，本文不实际安装。
+
+#### 后端 Ruff 与 pytest
+
+**日常后端 Ruff**，来源：[AGENTS.md「命令」](../AGENTS.md#命令)。
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-backend
+ruff check .
+```
+
+**CI lint 与只读格式检查**，来源：[.github/workflows/ci-quality.yml](../.github/workflows/ci-quality.yml)。这两条在仓库根目录同时检查后端、浏览器测试和 CI 脚本，不是后端目录的裸命令。
+
+```powershell
+# 工作目录：C:\Projects\MDM
+ruff check ruoyi-fastapi-backend ruoyi-fastapi-test .github/scripts .github/tests
+# 工作目录：C:\Projects\MDM
+ruff format --check ruoyi-fastapi-backend ruoyi-fastapi-test .github/scripts .github/tests
+```
+
+**日常改动范围 pytest**，按 AGENTS 只跑相关模块。当前 CLI 文档可原样引用的有效缩范围示例如下，来源：[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md#L538-L556)。它按 `sanitize` 关键字筛选，不等于任意改动模块的固定命令；精确路径与过期单文件示例见 R3。`dev test` 的 `targets` 支持一个／多个测试路径，底层由当前 Python 执行 pytest，证据为 [ruoyi-fastapi-backend/cli/groups/dev/command.py](../ruoyi-fastapi-backend/cli/groups/dev/command.py)、[ruoyi-fastapi-backend/cli/runtime/dev/support.py](../ruoyi-fastapi-backend/cli/runtime/dev/support.py)。
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-backend；CLI 文档的关键字筛选示例
+ruoyi dev test tests --keyword sanitize --maxfail=1 -q
+```
+
+**合并前全部后端测试路径**，来源：[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md#L538-L556)。以下 CLI 原命令将整个 tests 目标交给 pytest，不添加关键字或资源 marker 排除；`--output=json` 是 CLI 输出选项，不是 pytest 的过滤选项。外部服务／浏览器／原生制品类用例仍须按各自前提准备，不能保证未满足前提的用例都会执行。
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-backend
+ruoyi dev test tests --output=json
+```
+
+**后端 CI 的完整常规单元／契约集合与报告门禁**，来源：[.github/workflows/ci-backend.yml](../.github/workflows/ci-backend.yml)。原命令明确排除 browser、native、integration 标记；不是无条件运行所有测试，也不替代 Windows、时区、真实服务和浏览器专项。后端 pytest 的路径与 marker 配置另见 [ruoyi-fastapi-backend/pyproject.toml](../ruoyi-fastapi-backend/pyproject.toml)。
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-backend
+python -m pytest tests -q -m 'not browser and not native and not integration' --strict-markers --durations=20 --junitxml=target/ci/backend.xml
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-backend
+python ../.github/scripts/check_test_report.py target/ci/backend.xml --allow-skips
+```
+
+#### 岗位浏览器 E2E 与完整集合
+
+岗位用例已位于 [ruoyi-fastapi-test/system/test_post_management.py](../ruoyi-fastapi-test/system/test_post_management.py)，覆盖新增、查询、编辑、后端保存值、重置、删除及 finally 清理；原文命令只提供包含它的完整集合，岗位独立命令仍见 R4，不能把前端单元测试冒充岗位浏览器覆盖。
+
+先准备**专用 PostgreSQL 测试数据库和 Redis**、运行中的 Vue3 Web／后端及测试管理员账号，不连接开发或业务数据库。按 [ruoyi-fastapi-test/README.md](../ruoyi-fastapi-test/README.md) 准备测试配置、关闭测试验证码并刷新缓存；浏览器用例有真实写入／删除副作用，共用服务时串行运行。完整集合还需要独立 Worker，测试 Compose 的缺口见 R5。浏览器安装原命令来源同一说明文件：
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-test；已激活测试用虚拟环境
+pip install -r requirements.txt
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-test
+python -m playwright install chromium
+```
+
+**本机完整 E2E（含岗位）**，下列环境变量与命令原样来自 [ruoyi-fastapi-test/README.md](../ruoyi-fastapi-test/README.md) 的 PowerShell 示例。URL 须与实际测试服务一致；`TEST_SWAGGER_DISABLED` 须与后端 `APP_DISABLE_SWAGGER` 一致，不能把本机示例的 false 直接套到关闭 Swagger 的部署。
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-test；以下变量均作用于本终端
+$env:TEST_FRONTEND_URL = 'http://127.0.0.1:8083'
+$env:TEST_BACKEND_URL = 'http://127.0.0.1:9099'
+$env:FRONTEND_FRAMEWORK = 'vue3'
+$env:TEST_SWAGGER_DISABLED = 'false'
+$env:E2E_OUTPUT_DIR = 'target/e2e/vue3/browser'
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-test
+python -m pytest -m e2e -v --durations=20 --junitxml=target/e2e/vue3/junit.xml
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-test
+python ../.github/scripts/check_test_report.py target/e2e/vue3/junit.xml
+```
+
+**CI 完整 E2E 原命令**，来源：[.github/workflows/ci-e2e.yml](../.github/workflows/ci-e2e.yml)。仅整理其 PostgreSQL 部署使用的执行入口；CI 的地址由隔离 Compose 端口注入，不能假定仍为上述本机端口。
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-test
+python -m pytest -m e2e -v --durations=20 --junitxml=target/e2e/junit.xml
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-test
+python ../.github/scripts/check_test_report.py target/e2e/junit.xml
+```
+
+#### 前端 PC 与移动端
+
+两端均声明 `pnpm@11.28.6`、Node `^22.22.2 || ^24.15.0`；CI 使用 Node 22／24。**PC lint 脚本：无；移动端 lint 脚本：无。** `format:check` 是 Prettier 格式检查，不是 lint，也不凭某个配置依赖推断存在 ESLint／Stylelint 命令。
+
+**PC 的全部包脚本**：以下每行工作目录均为 `C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\web`，来源均为 [ruoyi-fastapi-frontend/vue3/web/package.json](../ruoyi-fastapi-frontend/vue3/web/package.json) 的 scripts；命令列为包内原样定义，调用脚本使用 `pnpm run` 加对应脚本名，聚合定义中的 `&&` 由包脚本执行器处理，不作为 PowerShell 连写命令。
+
+| 脚本 | 包内原样命令 |
+|---|---|
+| dev | `vite` |
+| build:prod | `vite build` |
+| build:docker | `vite build --mode docker` |
+| build:stage | `vite build --mode staging` |
+| format | `prettier --write .` |
+| format:check | `prettier --check .` |
+| test | `pnpm run test:unit && pnpm run test:contract` |
+| test:unit | `pnpm run test:auth-center && pnpm run test:plugin && pnpm run test:job && pnpm run test:session` |
+| test:contract | `pnpm run test:time` |
+| test:job | `node tests/run-tests.js job` |
+| test:plugin | `node tests/run-tests.js plugins` |
+| test:auth-center | `node tests/run-tests.js auth-center` |
+| test:time | `node --test tests/time/time.test.js` |
+| preview | `vite preview` |
+| test:session | `node --experimental-vm-modules --test tests/security/logout.test.mjs` |
+
+**移动端的全部包脚本**：以下每行工作目录均为 `C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\mobile`，来源均为 [ruoyi-fastapi-frontend/vue3/mobile/package.json](../ruoyi-fastapi-frontend/vue3/mobile/package.json) 的 scripts；同样列出原样包内定义，不宣称所有平台脚本均被 CI 验收。
+
+| 脚本 | 包内原样命令 |
+|---|---|
+| format | `prettier --write .` |
+| format:check | `prettier --check .` |
+| test:time | `pnpm run test:contract` |
+| test:unit | `node --experimental-vm-modules --test tests/behavior.test.mjs` |
+| test:contract | `node --test tests/time*.test.js` |
+| test | `pnpm run test:unit && pnpm run test:contract` |
+| dev | `uni -p mp-weixin` |
+| build | `pnpm run build:mp-weixin` |
+| dev:app | `uni -p app` |
+| dev:custom | `uni -p` |
+| dev:h5 | `uni --host` |
+| dev:h5:ssr | `uni --ssr` |
+| dev:mp-alipay | `uni -p mp-alipay` |
+| dev:mp-baidu | `uni -p mp-baidu` |
+| dev:mp-kuaishou | `uni -p mp-kuaishou` |
+| dev:mp-lark | `uni -p mp-lark` |
+| dev:mp-qq | `uni -p mp-qq` |
+| dev:mp-toutiao | `uni -p mp-toutiao` |
+| dev:mp-weixin | `uni -p mp-weixin` |
+| dev:quickapp-webview | `uni -p quickapp-webview` |
+| dev:quickapp-webview-huawei | `uni -p quickapp-webview-huawei` |
+| dev:quickapp-webview-union | `uni -p quickapp-webview-union` |
+| build:app | `uni build -p app` |
+| build:custom | `uni build -p` |
+| build:h5 | `uni build` |
+| build:h5:ssr | `uni build --ssr` |
+| build:mp-alipay | `uni build -p mp-alipay` |
+| build:mp-baidu | `uni build -p mp-baidu` |
+| build:mp-kuaishou | `uni build -p mp-kuaishou` |
+| build:mp-lark | `uni build -p mp-lark` |
+| build:mp-qq | `uni build -p mp-qq` |
+| build:mp-toutiao | `uni build -p mp-toutiao` |
+| build:mp-weixin | `uni build -p mp-weixin` |
+| build:quickapp-webview | `uni build -p quickapp-webview` |
+| build:quickapp-webview-huawei | `uni build -p quickapp-webview-huawei` |
+| build:quickapp-webview-union | `uni build -p quickapp-webview-union` |
+| open:dev | `weapp open -p dist/dev/mp-weixin` |
+| open:build | `weapp open -p dist/build/mp-weixin` |
+| weapp:login | `weapp login` |
+| upload:dev | `weapp upload -p dist/dev/mp-weixin -v 1.0.0 -d "dev version"` |
+| upload:build | `weapp upload -p dist/build/mp-weixin -v 1.0.0 -d "release version"` |
+| up:pkg | `pnpm up -rLi "!@dcloudio/*"` |
+| up:uniapp | `pnpm dlx @dcloudio/uvm@latest` |
+
+**两端格式检查调用**，脚本依据为上述两个包；Quality 的实际单端命令为 `pnpm dlx prettier@3.9.10 --check .`，来源：[.github/workflows/ci-quality.yml](../.github/workflows/ci-quality.yml)。这里仅原样提取 Bash 循环里的单端子命令，以 PowerShell 工作目录注释展示，不复制 Bash 的目录切换／连写语法。
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\web；包脚本格式检查
+pnpm run format:check
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\mobile；包脚本格式检查
+pnpm run format:check
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\web；Quality 单端原命令
+pnpm dlx prettier@3.9.10 --check .
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\mobile；Quality 单端原命令
+pnpm dlx prettier@3.9.10 --check .
+```
+
+**PC 的 CI 安装、测试与构建调用**，来源：[.github/workflows/ci-frontend.yml](../.github/workflows/ci-frontend.yml)、[ruoyi-fastapi-test/README.md](../ruoyi-fastapi-test/README.md)。聚合 test 脚本存在，但 CI 分别调用 test:unit 与 test:contract；契约测试在 UTC、Asia/Shanghai、America/New_York 三个宿主时区各跑一次，下方保留其测试子命令，不将一次本机调用冒充三时区验证。
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\web
+pnpm install --frozen-lockfile
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\web
+pnpm run test:unit
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\web
+pnpm run test:contract
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\web
+pnpm run build:prod
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\web
+pnpm run build:docker
+```
+
+**移动端的 CI 安装、测试与构建调用**，来源同为 [.github/workflows/ci-frontend.yml](../.github/workflows/ci-frontend.yml)、[ruoyi-fastapi-test/README.md](../ruoyi-fastapi-test/README.md)；test:contract 也在上述三种宿主时区重复运行。
+
+```powershell
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\mobile
+pnpm install --frozen-lockfile
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\mobile
+pnpm run test:unit
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\mobile
+pnpm run test:contract
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\mobile
+pnpm run build:h5
+# 工作目录：C:\Projects\MDM\ruoyi-fastapi-frontend\vue3\mobile
+pnpm run build:mp-weixin
+```
+
+Mobile H5 真实登录／资料 smoke 另有 CI 步骤：先已有 H5 构建与 Chromium，工作目录回仓库根目录；原命令来源同一工作流与测试说明，不是移动端 lint。
+
+```powershell
+# 工作目录：C:\Projects\MDM
+python .github/scripts/mobile_smoke.py --framework vue3
+```
+
+**命令来自文档与 CI 配置，未实际运行**。
