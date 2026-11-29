@@ -2393,6 +2393,13 @@ comment on column sys_oauth_audit_archive.detail is '脱敏扩展详情';
 comment on column sys_oauth_audit_archive.create_time is '事件时间';
 comment on column sys_oauth_audit_archive.archived_at is '归档时间';
 
+CREATE TABLE IF NOT EXISTS sys_schema_migration (
+    filename    VARCHAR(255) PRIMARY KEY,
+    applied_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    applied_by  VARCHAR(64)  NOT NULL DEFAULT current_user,
+    note        TEXT
+);
+
 CREATE OR REPLACE FUNCTION "find_in_set"(int8, varchar)
     RETURNS "pg_catalog"."bool" AS $BODY$
 DECLARE
