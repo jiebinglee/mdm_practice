@@ -18,7 +18,7 @@
 
 ## 开发环境
 
-开发环境直接使用 `.env.dev` 中默认提供的可用密钥对即可。
+开发环境须先按 [环境配置与密钥安全](environment-secrets.md) 从示例模板创建本机配置，并生成独立密钥对；仓库不再提供可用私钥。
 
 说明：
 
@@ -30,7 +30,7 @@
 
 ## 生产环境
 
-生产环境使用后端 `.env.prod` 中的密钥配置；仓库默认提供一套可用示例值，正式部署前请替换为正式密钥。
+生产环境使用本机生产配置或部署环境变量中的密钥；示例模板的公私钥为空，部署前必须生成并配置独立密钥。
 
 推荐最小配置如下：
 
@@ -61,22 +61,9 @@ TRANSPORT_CRYPTO_MAX_GET_URL_LENGTH=4096
 
 ## Docker 环境
 
-当前项目的 Docker 部署使用：
+当前项目使用 [docker-compose.pg.yml](../../docker-compose.pg.yml) 与 [Dockerfile.pg](../Dockerfile.pg) 部署 PostgreSQL；Web 与独立 Worker 分别运行 `ruoyi app run --env=dockerpg`、`ruoyi job worker --env=dockerpg`。在被 Git 忽略的后端容器环境文件或部署专用文件中配置密钥；遗留容器路径只保持同等隔离，不作为本项目支持目标。
 
-- `docker-compose.my.yml` + `Dockerfile.my`
-- `docker-compose.pg.yml` + `Dockerfile.pg`
-
-后端容器启动命令分别是：
-
-- `python app.py --env=dockermy`
-- `python app.py --env=dockerpg`
-
-所以 Docker 环境需要直接在以下文件中配置传输层密钥：
-
-- `ruoyi-fastapi-backend/.env.dockermy`
-- `ruoyi-fastapi-backend/.env.dockerpg`
-
-配置方式与生产环境相同；`.env.dockermy` / `.env.dockerpg` 里也已经默认提供一套可用示例值，正式部署前请替换为正式密钥。
+配置方式与生产环境相同；运行配置不入库、不打入镜像，由 Compose 的 Web 和 Worker 通过同一 `env_file` 注入。模板没有可用私钥；具体初始化及数据库口令注入见 [环境配置与密钥安全](environment-secrets.md)。
 
 使用时只需要：
 
@@ -85,19 +72,15 @@ TRANSPORT_CRYPTO_MAX_GET_URL_LENGTH=4096
 
 ## 密钥生成
 
-使用 `openssl` 生成一套 RSA 密钥：
+工作目录：后端根目录。使用已安装的 `openssl` 生成一套 RSA 密钥；不要覆盖正在使用的文件：
 
-```bash
+```powershell
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out transport_private.pem
 openssl rsa -pubout -in transport_private.pem -out transport_public.pem
 ```
 
-如果需要写入 `.env`，先转成单行带 `\n` 的格式：
+在本机编辑器中将 PEM 的换行转为字面量 `\n`，写入被忽略的配置文件。不要把私钥输出到终端或聊天，限制 PEM 文件访问权限；配置验证后按密钥管理流程保管／删除临时文件。
 
-```bash
-awk 'NF {sub(/\r/, ""); printf "%s\\\\n",$0;}' transport_private.pem
-awk 'NF {sub(/\r/, ""); printf "%s\\\\n",$0;}' transport_public.pem
-```
 
 ## 使用流程
 
@@ -114,7 +97,7 @@ awk 'NF {sub(/\r/, ""); printf "%s\\\\n",$0;}' transport_public.pem
 1. 生成新密钥对。
 2. 修改 `TRANSPORT_CRYPTO_KID` 为新版本，例如 `2026-prod-v2`。
 3. 配置新的 `TRANSPORT_CRYPTO_PUBLIC_KEY` 和 `TRANSPORT_CRYPTO_PRIVATE_KEY`。
-4. 把旧私钥放入 `TRANSPORT_CRYPTO_LEGACY_KEY_PAIRS`。
+4. 仅对未泄露的正常轮换，按需要把旧私钥放入 `TRANSPORT_CRYPTO_LEGACY_KEY_PAIRS`；已公开或疑似泄露的旧私钥不得继续保留，应撤销并要求客户端刷新公钥。
 
 补充说明：
 

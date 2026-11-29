@@ -24,6 +24,8 @@ services:
       dockerfile: Dockerfile.my
     image: ruoyi-backend-my:latest
     container_name: ruoyi-backend-my
+    env_file:
+      - ${RUOYI_ENV_FILE:-./ruoyi-fastapi-backend/.env.dockermy}
     environment:
       TZ: UTC
       RUOYI_PLUGIN_FRONTEND_FRAMEWORK: vue3
@@ -48,6 +50,8 @@ services:
     image: ruoyi-backend-my:latest
     container_name: ruoyi-scheduler-my
     command: ["ruoyi", "job", "worker", "--env=dockermy"]
+    env_file:
+      - ${RUOYI_ENV_FILE:-./ruoyi-fastapi-backend/.env.dockermy}
     environment:
       TZ: UTC
       RUOYI_PLUGIN_FRONTEND_FRAMEWORK: vue3

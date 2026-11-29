@@ -178,6 +178,8 @@
 
 #### 运行前准备
 
+- **密钥配置初始化。** 后端只提交无密钥示例模板，首次启动须按 [环境配置与密钥安全](../ruoyi-fastapi-backend/docs/environment-secrets.md) 创建被忽略的原环境文件并填写独立密钥。下文原环境文件指本机／部署文件，不是仓库交付内容；Compose 的 Web 与 Worker 使用同一 `env_file`，镜像排除环境文件，PostgreSQL 口令须由宿主环境显式提供。
+
 - **Python 与虚拟环境。** [ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md) 要求 Python 3.10–3.14、先进入后端根目录并创建／激活虚拟环境；已有环境可以复用，不要求固定名称。后端 CI 覆盖相同版本范围；[ruoyi-fastapi-backend/pyproject.toml](../ruoyi-fastapi-backend/pyproject.toml) 声明最低 Python 3.10，并提供 `ruoyi = "cli.main:main"` 控制台入口。下列命令原样来自 CLI 文档，每个新终端都须激活同一环境。
 
   ```powershell

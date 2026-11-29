@@ -26,9 +26,15 @@ services:
     container_name: ruoyi-backend-pg-test
     ports:
       - "9099:9099"
+    env_file:
+      - ../ruoyi-fastapi-backend/.env.dockerpg.example
     environment:
       TZ: UTC
       RUOYI_PLUGIN_FRONTEND_FRAMEWORK: vue3
+      # 固定测试凭据仅用于隔离的 CI 容器，不能用于真实部署。
+      JWT_SECRET_KEY: CI-only-test-jwt-not-for-production-0123456789
+      DB_SOURCES: >-
+        {"primary":{"db_type":"postgresql","db_host":"ruoyi-pg","db_port":5432,"db_username":"postgres","db_password":"root","db_database":"ruoyi-fastapi","db_echo":true,"db_connect_timeout":10,"db_max_overflow":10,"db_pool_size":50,"db_pool_recycle":3600,"db_pool_timeout":30,"db_required":true}}
       TRANSPORT_CRYPTO_ENABLED: "false"
       TRANSPORT_CRYPTO_MODE: "off"
     depends_on:

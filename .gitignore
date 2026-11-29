@@ -108,6 +108,9 @@ celerybeat.pid
 # Environments
 .env
 .env.*.local
+ruoyi-fastapi-backend/.env.*
+!ruoyi-fastapi-backend/.env.*.example
+*.pem
 .venv
 env/
 venv/

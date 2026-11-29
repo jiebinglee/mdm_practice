@@ -24,6 +24,8 @@ services:
       dockerfile: Dockerfile.pg
     image: ruoyi-backend-pg:latest
     container_name: ruoyi-backend-pg
+    env_file:
+      - ${RUOYI_ENV_FILE:-./ruoyi-fastapi-backend/.env.dockerpg}
     environment:
       TZ: UTC
       RUOYI_PLUGIN_FRONTEND_FRAMEWORK: vue3
@@ -48,6 +50,8 @@ services:
     image: ruoyi-backend-pg:latest
     container_name: ruoyi-scheduler-pg
     command: ["ruoyi", "job", "worker", "--env=dockerpg"]
+    env_file:
+      - ${RUOYI_ENV_FILE:-./ruoyi-fastapi-backend/.env.dockerpg}
     environment:
       TZ: UTC
       RUOYI_PLUGIN_FRONTEND_FRAMEWORK: vue3
@@ -72,7 +76,7 @@ services:
     container_name: ruoyi-pg
     environment:
       TZ: UTC
-      POSTGRES_PASSWORD: root
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD to match DB_SOURCES in the backend environment file}
       POSTGRES_DB: ruoyi-fastapi
       POSTGRES_INITDB_ARGS: --encoding=UTF8 --lc-collate=C --lc-ctype=C
     ports:

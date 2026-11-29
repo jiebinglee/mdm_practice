@@ -59,10 +59,17 @@ def main() -> None:
     parser.add_argument('--docker', default='docker')
     args = parser.parse_args()
     for env_file, compose_file, engine in CONFIGURATIONS:
+        # 仅用于 CI 配置解析；不读取本机部署环境，也不改变 Compose 的生产默认值。
+        environment = {
+            **os.environ,
+            'FRONTEND_FRAMEWORK': 'vue3',
+            'RUOYI_ENV_FILE': str((ROOT / f'ruoyi-fastapi-backend/.env.docker{engine}.example').resolve()),
+            'POSTGRES_PASSWORD': 'CI-only-compose-validation-not-a-secret',
+        }
         result = subprocess.run(
             [args.docker, 'compose', '--env-file', env_file, '-f', compose_file, 'config', '--format', 'json'],
             cwd=ROOT,
-            env={**os.environ, 'FRONTEND_FRAMEWORK': 'vue3'},
+            env=environment,
             check=True,
             capture_output=True,
             text=True,

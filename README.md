@@ -30,6 +30,8 @@
 
 ## 平台简介
 
+> 首次启动或部署前，先按 [环境配置与密钥安全](ruoyi-fastapi-backend/docs/environment-secrets.md) 从示例模板创建本机配置并填写独立密钥。真实后端环境文件不再随仓库或镜像交付。
+
 RuoYi-FastAPI是一套全部开源的快速开发平台，毫无保留给个人及企业免费使用。
 
 * Web 前端仅保留 Vue3 + Element Plus + Vite 工程，基于<u>[RuoYi-Vue3](https://github.com/yangzongzhuan/RuoYi-Vue3)</u>修改。

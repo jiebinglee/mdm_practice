@@ -36,7 +36,7 @@
 
 | ID | 任务 | 依据与说明 | 优先级 | 状态 |
 |---|---|---|---|---|
-| T-18 | 确认 .env.\* 是否含真实密钥 | git ls-files 查是否被跟踪；含密钥的改成 .env.example（方法论 §7 #4）。**注意**：仓库已改为 public，这条风险已是实际风险，应排在最前 | P0 | 待办 |
+| T-18 | 确认 .env.\* 是否含真实密钥 | 2026-11-29 审计确认后端 4 份配置被跟踪并包含固定传输私钥，开发配置还含固定 JWT；用户确认仅本机开发／演示。已取消原文件跟踪并保留本机内容，新增无密钥模板、Git／Docker 排除规则、Web／Worker 同源注入和测试环境独立配置；详见 [环境配置与密钥安全](../ruoyi-fastapi-backend/docs/environment-secrets.md)。相关 pytest 68 项通过，改动 Python 文件 Ruff 通过；全量 Ruff 报本次未修改文件中的 25 个问题，未顺手修复。Docker 不可用，未做真实 Compose／容器验证；未轮换本机旧密钥、未重写历史。 | P0 | 进行中（审计与配置隔离已实施；全量 Ruff／真实 Compose 验收未通过或未运行，不宣称整体完成） |
 | T-19 | 确认 requirements.txt 与 requirements-pg.txt 的关系 | 清理 MySQL 时一并确认（方法论 §7 #7）。地图第三部分显示 requirements-pg.txt 已含项目自身安装项 `.` | P2 | 待办 |
 | T-20 | 配好 ruff / 前端 lint / pre-commit，确认现有代码能通过 | 方法论 §12；AGENTS.md 要求任务结束前必须跑检查。**据 T-02**：PC 与移动端 package.json 均没有 lint 脚本，是否新增在这里决定；后端 `ruff check .` 的基线结果尚未记录 | P1 | 待办 |
 | T-21 | openspec init，用"清理 MySQL"走完第一次完整流程 | 依赖 D-02、T-01（T-01 已完成）；方法论 §8。目前仓库里还没有 openspec/ 目录，尚未启用；MySQL 残留（\*.my 文件、.env.dockermy、sql/ruoyi-fastapi.sql 等）留到这次练手时清理。init 后先看 git diff，确认没有改动 AGENTS.md | P1 | 待办 |
