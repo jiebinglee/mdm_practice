@@ -1,4 +1,4 @@
-本目录的 alembic 脚手架继承自上游项目。本项目业务表不使用 alembic，脚手架仅为 ruoyi db 系列命令保留。
+本目录的 alembic 脚手架继承自上游项目。ruoyi db 系列命令与 alembic 一并冻结，保留在底座中，不再使用（包括诊断命令）；不改造 CLI 接入 SQL 迁移，也不删除现有文件或依赖。
 表结构变更统一见 ruoyi-fastapi-backend/sql/migrations/README.md。
 
 Generic single-database configuration with an async dbapi.

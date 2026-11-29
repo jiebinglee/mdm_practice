@@ -178,7 +178,7 @@ mdm_practice/
 | # | 事项 | 现状与建议 | 状态 |
 |---|---|---|---|
 | 1 | **MySQL 残留** | `docker-compose.my.yml`、`Dockerfile.my`、`.env.dockermy`、`sql/ruoyi-fastapi.sql`、`ruoyi-fastapi-test/docker-compose.test.my.yml`，CI 脚本可能也引用。建议清除，并在 `AGENTS.md` 声明仅 PostgreSQL | 待做 |
-| 2 | **表结构变更方式** | 已定：SQL 增量脚本 + 台账（D-03）。业务表结构变更使用 ruoyi-fastapi-backend/sql/migrations/，按文件名升序执行并在 sys_schema_migration 登记；sql/ruoyi-fastapi-pg.sql 仅用于新库初始化，不作升级脚本重跑。alembic 冻结，仅为 ruoyi db 系列命令保留；已有库不依赖 create_all 补列 | **已定** |
+| 2 | **表结构变更方式** | 已定：SQL 增量脚本 + 台账（D-03）。业务表结构变更使用 ruoyi-fastapi-backend/sql/migrations/，按文件名升序执行并在 sys_schema_migration 登记；sql/ruoyi-fastapi-pg.sql 仅用于新库初始化，不作升级脚本重跑。ruoyi db 系列命令与 alembic 一并冻结，保留在底座中，不再使用（含诊断命令），不改造 CLI 接入 SQL 迁移（T-36 已完成）；已有库不依赖 create_all 补列 | **已定** |
 | 3 | **冻结区取舍** | `plugins/ai`、Rust 原生插件（`ci-native.yml`、`build_native_plugin.py`）、`cli/tui`、`vue3/mobile`（`mobile_smoke.py`）、OIDC 身份中心：业务是否使用？不用的先冻结，稳定后再考虑删除（直接删可能牵连测试和 CI） | **待拍板** |
 | 4 | **`.env.*` 是否含真实密钥** | T-18 已审计并模板化后端四份配置：取消原文件跟踪，模板清空 JWT／传输密钥并使用数据库密码占位，Git／镜像排除真实配置，Compose 显式注入。用户确认仅本机开发／演示；未轮换本机旧密钥或重写历史，不可将旧值用于真实部署。详见 [环境配置与密钥安全](../ruoyi-fastapi-backend/docs/environment-secrets.md)，验证结果见 backlog T-18 | 进行中（配置审计与隔离已实施；全量 Ruff／真实 Compose 验收仍待处理） |
 | 5 | **web / worker 启动命令** | 从 `docs/scheduler_worker.md`、`docs/cli_usage.md` 提取，填入 `AGENTS.md` | 待补 |

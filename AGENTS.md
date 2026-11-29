@@ -66,7 +66,7 @@
 - 不写无意义注释；复杂业务规则需用中文注释写明"为什么"。
 
 ### 禁止
-- 不新增 alembic 迁移文件，不补 alembic/versions/；alembic 脚手架仅为 ruoyi db 系列命令的依赖而保留，不得据此认为本项目使用 alembic。
+- ruoyi db 系列命令与 alembic 一并冻结，保留在底座中，不再使用；不得运行该命令组的任何命令（包括 check、current、heads、history 等诊断命令），不得新增 SQL 迁移子命令或改造该命令组。不新增 alembic 迁移文件，不补 alembic/versions/，不删除现有 CLI／alembic 文件或依赖；表结构变更仅使用 SQL 增量脚本 + sys_schema_migration 台账。
 - 不修改 sql/migrations/ 下已发布的脚本，只能追加新脚本。
 - 不恢复 MySQL、Vue2、React 相关内容。仓库里的 MySQL 残留（如 *.my 文件、.env.dockermy、sql/ruoyi-fastapi.sql）暂不处理，留待首次使用 OpenSpec 时统一清理；不要顺手清理，也不要新增 MySQL 相关内容。
 - 不引入未讨论的新依赖；确需新增时先说明理由并等待确认。

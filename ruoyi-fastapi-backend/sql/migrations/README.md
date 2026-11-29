@@ -30,7 +30,7 @@ ON CONFLICT 只避免重复登记，不代表脚本的 DDL 可安全重复执行
 - 全量基线为 [sql/ruoyi-fastapi-pg.sql](../ruoyi-fastapi-pg.sql)，仅用于新库。它含 drop table，**禁止作为升级脚本重跑**。
 - 已有库升级只执行本目录中尚未登记的增量脚本，不依赖启动时的 Base.metadata.create_all 补列；create_all 只补建缺失表，不修改已有表。
 - 首次接入先执行 001_create_migration_ledger.sql，建立并登记台账；新库初始化已建台账表，仍通过该脚本登记自身，不把初始化脚本登记成增量迁移。
-- 本目录不提供自动执行器，不改变 ruoyi db 命令的行为；执行与核验由获授权的数据库维护人员负责。
+- ruoyi db 系列命令与 alembic 一并冻结，保留在底座中，不再使用（包括诊断命令），不改造 CLI 接入 SQL 迁移。本目录不提供自动执行器；执行与核验由获授权的数据库维护人员负责。
 
 交付与执行流程：
 
