@@ -117,7 +117,7 @@ def _claim_execution(event: TimedJobExecutionEvent) -> str | None:
         except Exception as exc:
             event.code = EVENT_JOB_ERROR
             event.execution_status = 'failed'
-            event.exception = exc
+            event.exception = RuntimeError(f'领取执行后无法确认调度租约，本次未调用：{exc}')
             _finish_execution(event, claim.token)
             return None
         return claim.token

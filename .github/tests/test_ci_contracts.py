@@ -203,6 +203,45 @@ def test_prettier_setup_and_formatting_only_use_vue3_projects() -> None:
     assert 'for framework' not in formatting
 
 
+def test_pre_commit_hooks_are_check_only_and_versions_match_ci() -> None:
+    """提交门禁不能自动修复、绕过配置或把 Prettier 称作语义 lint。"""
+    config = yaml.safe_load((ROOT / '.pre-commit-config.yaml').read_text(encoding='utf-8'))
+    assert config['default_stages'] == ['pre-commit']
+    (repository,) = config['repos']
+    assert repository['repo'] == 'local'
+    hooks = {hook['id']: hook for hook in repository['hooks']}
+    assert set(hooks) == {'ruff-check', 'ruff-format', 'prettier-web', 'prettier-mobile'}
+    assert hooks['ruff-check']['entry'] == 'python .github/scripts/check_ruff.py check'
+    assert hooks['ruff-format']['entry'] == 'python .github/scripts/check_ruff.py format'
+    requirements = (ROOT / '.github/requirements.txt').read_text(encoding='utf-8').splitlines()
+    for identifier in ('ruff-check', 'ruff-format'):
+        hook = hooks[identifier]
+        assert hook['language'] == 'system'
+        assert hook['require_serial'] is True
+        assert 'additional_dependencies' not in hook
+        assert 'ruff==0.17.1' in requirements
+        assert hook['types_or'] == ['python', 'pyi']
+        assert hook['files'] == r'^(ruoyi-fastapi-backend/|ruoyi-fastapi-test/|\.github/(scripts|tests)/)'
+    for target in ('web', 'mobile'):
+        hook = hooks[f'prettier-{target}']
+        assert hook['language'] == 'system'
+        assert hook['entry'] == f'node .github/scripts/check_prettier.mjs {target}'
+        assert hook['files'] == f'^ruoyi-fastapi-frontend/vue3/{target}/'
+        assert 'not lint' in hook['name']
+    for hook in hooks.values():
+        assert '--fix' not in hook['entry'] and '--write' not in hook['entry']
+        assert hook.get('pass_filenames', True) is True
+        assert hook.get('always_run', False) is False
+    backend_requirements = (ROOT / 'ruoyi-fastapi-backend/requirements-test.txt').read_text(encoding='utf-8')
+    runtime_requirements = (ROOT / 'ruoyi-fastapi-backend/requirements-pg.txt').read_text(encoding='utf-8')
+    assert 'ruff==0.17.1' in runtime_requirements
+    assert 'pre-commit==4.7.0' in requirements
+    assert 'pre-commit==4.7.0' in backend_requirements
+    runs = [step.get('run', '') for step in read_workflow('ci-quality.yml')['jobs']['checks']['steps']]
+    assert 'python -m pre_commit validate-config' in runs
+    assert 'node --test .github/tests/test_prettier_hook.mjs' in runs
+
+
 def test_e2e_and_network_workflows_pin_vue3_paths_and_backend_environment() -> None:
     """浏览器和网络验收不能通过工作流参数重新选择旧框架。"""
     browser = read_workflow('ci-e2e.yml')['jobs']['browser']

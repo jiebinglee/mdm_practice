@@ -1,0 +1,32 @@
+minimum_pre_commit_version: '4.0.0'
+default_stages: [pre-commit]
+
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff lint (check only)
+        language: system
+        entry: python .github/scripts/check_ruff.py check
+        require_serial: true
+        types_or: [python, pyi]
+        files: ^(ruoyi-fastapi-backend/|ruoyi-fastapi-test/|\.github/(scripts|tests)/)
+      - id: ruff-format
+        name: Ruff format (check only)
+        language: system
+        entry: python .github/scripts/check_ruff.py format
+        require_serial: true
+        types_or: [python, pyi]
+        files: ^(ruoyi-fastapi-backend/|ruoyi-fastapi-test/|\.github/(scripts|tests)/)
+      - id: prettier-web
+        name: Prettier web (check only, not lint)
+        language: system
+        entry: node .github/scripts/check_prettier.mjs web
+        types: [text]
+        files: ^ruoyi-fastapi-frontend/vue3/web/
+      - id: prettier-mobile
+        name: Prettier mobile (check only, not lint)
+        language: system
+        entry: node .github/scripts/check_prettier.mjs mobile
+        types: [text]
+        files: ^ruoyi-fastapi-frontend/vue3/mobile/

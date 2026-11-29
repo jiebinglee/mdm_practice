@@ -53,10 +53,12 @@ class SchedulerResources:
         if self._jobstore_engine is None:
             # JobStore 使用独立 Engine，避免 APScheduler 关闭时释放 Registry 共享的 Engine。
             timeout = SchedulerConfig.scheduler_io_timeout_seconds
-            source = DataBaseConfig.get_source().model_copy(update={
-                'db_connect_timeout': max(1, int(timeout)),
-                'db_pool_timeout': max(1, int(timeout)),
-            })
+            source = DataBaseConfig.get_source().model_copy(
+                update={
+                    'db_connect_timeout': max(1, int(timeout)),
+                    'db_pool_timeout': max(1, int(timeout)),
+                }
+            )
             if source.db_type == 'postgresql':
                 connect_args = {'options': f'-c timezone=UTC -c statement_timeout={max(1, int(timeout * 1000))}'}
             else:

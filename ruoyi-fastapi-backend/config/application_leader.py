@@ -50,8 +50,10 @@ class ApplicationLeaderCoordinator:
         if cls._is_leader and cls._renewal_task and not cls._renewal_task.done():
             return
         if await StartupUtil.acquire_application_leader(
-            redis, LockConstant.APP_STARTUP_LOCK_KEY,
-            cls.get_application_lock_owner_token(), LockConstant.LOCK_EXPIRE_SECONDS,
+            redis,
+            LockConstant.APP_STARTUP_LOCK_KEY,
+            cls.get_application_lock_owner_token(),
+            LockConstant.LOCK_EXPIRE_SECONDS,
         ):
             cls.start_application_lock_renewal(redis)
         else:
@@ -92,8 +94,11 @@ class ApplicationLeaderCoordinator:
             if task:
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
-        redis, cls._redis = cls._redis, None
-        if redis is not None:
-            await StartupUtil.release_application_leader(
-                redis, LockConstant.APP_STARTUP_LOCK_KEY, cls.get_application_lock_owner_token()
-            )
+        redis = cls._redis
+        try:
+            if redis is not None:
+                await StartupUtil.release_application_leader(
+                    redis, LockConstant.APP_STARTUP_LOCK_KEY, cls.get_application_lock_owner_token()
+                )
+        finally:
+            cls._redis = None

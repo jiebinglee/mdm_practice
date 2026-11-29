@@ -117,7 +117,9 @@ async def test_scheduler_restore_failure_cleans_up_without_resuming_or_masking_e
     scheduler.shutdown.assert_called_once_with(wait=False)
     SchedulerManager._resources.dispose.assert_called_once_with()
     stop_renewal.assert_awaited_once_with()
-    release.assert_awaited_once_with(redis, SchedulerConfig.lease_key, SchedulerManager.get_scheduler_lock_owner_token())
+    release.assert_awaited_once_with(
+        redis, SchedulerConfig.lease_key, SchedulerManager.get_scheduler_lock_owner_token()
+    )
     assert SchedulerManager._is_leader is False
     assert SchedulerManager._sync_listener_task is None
 
@@ -376,14 +378,18 @@ async def test_scheduler_reacquires_after_transient_failure(
     ):
         await SchedulerManager._run_reacquire_loop()
 
-    assert acquire.await_args_list == [
-        call(
-            redis=redis,
-            lock_key=SchedulerConfig.lease_key,
-            owner_token=SchedulerManager.get_scheduler_lock_owner_token(),
-            lock_expire_seconds=SchedulerConfig.scheduler_lease_seconds,
-        )
-    ] * EXPECTED_REACQUIRE_ATTEMPTS
+    assert (
+        acquire.await_args_list
+        == [
+            call(
+                redis=redis,
+                lock_key=SchedulerConfig.lease_key,
+                owner_token=SchedulerManager.get_scheduler_lock_owner_token(),
+                lock_expire_seconds=SchedulerConfig.scheduler_lease_seconds,
+            )
+        ]
+        * EXPECTED_REACQUIRE_ATTEMPTS
+    )
     assert activate.await_args_list == [call(redis)] * len(activate_results)
     assert sleep.await_args_list == [call(SchedulerManager._reacquire_interval_seconds)] * EXPECTED_REACQUIRE_ATTEMPTS
     assert SchedulerManager._reacquire_task is None

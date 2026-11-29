@@ -311,7 +311,8 @@ class SchedulerManager:
             cls._reacquire_task = None
 
     @classmethod
-    async def close_system_scheduler(cls) -> None:
+    # 清理顺序涉及在途任务和租约，保留显式步骤，避免仅为复杂度门禁重构关闭流程。
+    async def close_system_scheduler(cls) -> None:  # noqa: PLR0912, PLR0915
         """
         应用关闭时关闭定时任务
 
@@ -558,9 +559,7 @@ class SchedulerManager:
         :param raise_errors: 是否向调用方抛出完整扫描异常
         :return: 配置应用结果
         """
-        return await cls._synchronizer.sync_jobs(
-            job_ids, is_leader=cls.is_scheduler_leader, raise_errors=raise_errors
-        )
+        return await cls._synchronizer.sync_jobs(job_ids, is_leader=cls.is_scheduler_leader, raise_errors=raise_errors)
 
     @classmethod
     async def _drain_execution_requests(cls) -> None:

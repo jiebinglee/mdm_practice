@@ -26,6 +26,7 @@
 - Worker 启动（在 ruoyi-fastapi-backend 下，另开终端）：`ruoyi job worker --env=dev`
   - Web 不执行定时任务；涉及定时任务的改动，必须同时启动 Worker 才能验证。
 - 后端检查（在 ruoyi-fastapi-backend 下）：`ruff check .`
+- 提交门禁（在仓库根目录，先激活后端环境并设置 Node PATH）：`python -m pre_commit run --all-files`；安装与日常用法见 docs/playbook.md §5.2。仅检查 Ruff／Prettier，不替代测试或前端语义 lint。
 - 后端测试（在 ruoyi-fastapi-backend 下）：
   - 日常只跑改动相关的文件或目录：`python -m pytest <测试路径> -q`，或 `ruoyi dev test <测试路径> -q`
   - 合并前跑 CI 常规集合：`python -m pytest tests -q -m 'not browser and not native and not integration' --strict-markers`

@@ -144,7 +144,7 @@
 5. [PostgreSQL SQL](../.github/instructions/sql.instructions.md)：完整性与变更安全，D-03 未定前不新增迁移文件，不代替决策。
 6. [脚本](../.github/instructions/scripts.instructions.md)：PowerShell／Python 的退出码、路径、危险操作与生成产物保护。
 
-规范是评审与 AI 行为约束，不是自动质量门禁。Ruff／Prettier／测试按实际配置使用；新增前端 lint、pre-commit 等仍由 T-20 决定，文档建立不代表工具接入完成。
+规范是评审与 AI 行为约束，不是自动质量门禁。T-20 于 2026-11-29 选择轻量方案：接入仅检查的 Ruff／Prettier pre-commit，前端语义 lint 暂缓，不把 Prettier 称作 lint；安装与验收见 [playbook §5.2](playbook.md#52-轻量提交门禁t-20)。门禁通过不等于测试或真实环境验收通过。
 
 **使用要点**
 

@@ -13,11 +13,15 @@ from module_admin.entity.vo.job_vo import DeleteJobModel, EditJobModel, JobModel
 from module_admin.service.job_service import JobService
 from tests.scheduler_helpers import Runtime, job_info
 
+JOB_ID = 42
+UPDATED_CONFIG_VERSION = 2
 
+
+# 保留提交前、提交后和 Worker 校准后的完整时间线断言，不拆散事务契约。
 @pytest.mark.asyncio
 @pytest.mark.parametrize('action', ['add', 'edit', 'disable', 'delete'])
 @pytest.mark.parametrize('commit_fails', [False, True])
-async def test_job_mutations_only_request_targeted_sync_after_commit(
+async def test_job_mutations_only_request_targeted_sync_after_commit(  # noqa: PLR0915
     runtime: Runtime, monkeypatch: pytest.MonkeyPatch, action: str, commit_fails: bool
 ) -> None:
     if action != 'add':
@@ -154,14 +158,14 @@ async def test_sync_failure_after_commit_reports_saved_and_keeps_retryable_state
     assert runtime.scheduler.get_job('42') is original
     assert len(result.result['jobs']) == 1
     assert result.result['jobs'][0]['syncStatus'] == 'pending'
-    assert result.result['jobs'][0]['configVersion'] == 2
+    assert result.result['jobs'][0]['configVersion'] == UPDATED_CONFIG_VERSION
     assert result.result['jobs'][0]['appliedVersion'] == 1
     async with runtime.sessions() as db:
         assert (await db.scalars(select(SysJob))).first() is None
         state = await db.get(SysJobSync, 42)
         assert state.deleted
         assert state.sync_status == 'pending'
-        assert state.config_version == 2
+        assert state.config_version == UPDATED_CONFIG_VERSION
         assert state.applied_version == 1
 
     applied = await SchedulerManager._sync_jobs_from_database({42})
@@ -171,7 +175,7 @@ async def test_sync_failure_after_commit_reports_saved_and_keeps_retryable_state
         state = await db.get(SysJobSync, 42)
         assert state.deleted
         assert state.sync_status == 'applied'
-        assert state.config_version == state.applied_version == 2
+        assert state.config_version == state.applied_version == UPDATED_CONFIG_VERSION
 
 
 @pytest.mark.asyncio
@@ -186,7 +190,7 @@ async def test_disable_broken_target_remains_possible_but_enable_is_rejected(run
     async with runtime.sessions() as db:
         state = await db.get(SysJobSync, 42)
         assert state.sync_status == 'pending'
-        assert state.config_version == 2
+        assert state.config_version == UPDATED_CONFIG_VERSION
         assert state.applied_version == 0
         assert (await JobDao.get_job_detail_by_id(db, 42)).status == '1'
 
@@ -196,7 +200,7 @@ async def test_disable_broken_target_remains_possible_but_enable_is_rejected(run
     async with runtime.sessions() as db:
         state = await db.get(SysJobSync, 42)
         assert state.sync_status == 'applied'
-        assert state.config_version == state.applied_version == 2
+        assert state.config_version == state.applied_version == UPDATED_CONFIG_VERSION
     async with runtime.sessions() as db:
         with pytest.raises(ServiceException):
             await JobService.edit_job_services(db, EditJobModel(jobId=42, status='0', type='status'))
@@ -225,7 +229,7 @@ async def test_run_once_notifies_dispatch_only_after_commit_without_local_execut
             assert runtime.scheduler.get_jobs() == []
             async with runtime.sessions() as committed_db:
                 execution = (await committed_db.scalars(select(SysJobExecution))).one()
-                assert execution.job_id == 42
+                assert execution.job_id == JOB_ID
                 assert execution.status == 'pending'
                 assert execution.requested_by == 'operator'
             events.append('notify')
@@ -241,7 +245,7 @@ async def test_run_once_notifies_dispatch_only_after_commit_without_local_execut
         else:
             result = await JobService.execute_job_once_services(db, JobModel(jobId=42), requested_by='operator')
             assert result.result['status'] == 'pending'
-            assert result.result['jobId'] == 42
+            assert result.result['jobId'] == JOB_ID
             assert result.result['requestedBy'] == 'operator'
             assert events == ['commit', 'notify']
             request_dispatch.assert_awaited_once_with()

@@ -54,9 +54,7 @@ def test_mysql_does_not_receive_postgresql_ssl_options() -> None:
 
 
 @pytest.mark.parametrize('external_port', [None, '19003'])
-def test_local_override_precedence(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, external_port: str | None
-) -> None:
+def test_local_override_precedence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, external_port: str | None) -> None:
     (tmp_path / '.env.dev').write_text('APP_PORT=19001\n', encoding='utf-8')
     (tmp_path / '.env.dev.local').write_text('APP_PORT=19002\n', encoding='utf-8')
     monkeypatch.chdir(tmp_path)

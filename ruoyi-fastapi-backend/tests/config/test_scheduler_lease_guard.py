@@ -201,15 +201,19 @@ def test_valid_guard_renews_repeatedly_with_fresh_pulses(guard_state: SimpleName
 
     assert guard.valid is True
     assert guard._pulse == guard_state.clock.return_value
-    assert guard_state.redis.eval.call_args_list == [
-        call(
-            lease.StartupUtil._RENEW_SCRIPT,
-            1,
-            SchedulerConfig.lease_key,
-            OWNER_TOKEN,
-            SchedulerConfig.scheduler_lease_seconds,
-        )
-    ] * EXPECTED_RENEWALS
+    assert (
+        guard_state.redis.eval.call_args_list
+        == [
+            call(
+                lease.StartupUtil._RENEW_SCRIPT,
+                1,
+                SchedulerConfig.lease_key,
+                OWNER_TOKEN,
+                SchedulerConfig.scheduler_lease_seconds,
+            )
+        ]
+        * EXPECTED_RENEWALS
+    )
     assert guard_state.redis.set.call_count == EXPECTED_RENEWALS
     assert guard_state.stop.wait.call_args_list == [call(0.25)] * EXPECTED_RENEWALS
     guard_state.redis_class.assert_called_once()
@@ -252,7 +256,9 @@ def test_redis_error_during_stop_does_not_invoke_fatal(guard_state: SimpleNamesp
     guard_state.exit_process.assert_not_called()
 
 
-@pytest.mark.parametrize('current_owner', [OWNER_TOKEN, 'replacement-owner', None], ids=['owned', 'replaced', 'expired'])
+@pytest.mark.parametrize(
+    'current_owner', [OWNER_TOKEN, 'replacement-owner', None], ids=['owned', 'replaced', 'expired']
+)
 def test_owns_scheduler_lease_compares_owner_on_independent_key(
     guard_state: SimpleNamespace, current_owner: str | None
 ) -> None:
@@ -342,6 +348,8 @@ def test_execution_lease_check_fails_closed_using_owns_helper(
     assert execution_event.code == EVENT_JOB_ERROR
     assert execution_event.execution_status == 'failed'
     assert isinstance(execution_event.exception, RuntimeError)
+    if isinstance(ownership_results[-1], Exception):
+        assert str(ownership_results[-1]) in str(execution_event.exception)
     assert execution_event.start_time is execution_event.end_time is execution_event.run_duration_ms is None
     if claimed:
         finish.assert_called_once_with(

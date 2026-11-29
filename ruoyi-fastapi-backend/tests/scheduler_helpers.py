@@ -18,8 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.orm import Session
 
 import module_task.scheduler_test as task_module
-from config.scheduler.dispatcher import SchedulerDispatcher
 from config.scheduler.client import SchedulerCommandClient
+from config.scheduler.dispatcher import SchedulerDispatcher
 from config.scheduler.executors import TimedAsyncIOExecutor
 from config.scheduler.job_adapter import JobAdapter
 from config.scheduler.job_execution import JobExecutionStore

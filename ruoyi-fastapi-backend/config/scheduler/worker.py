@@ -16,9 +16,12 @@ from utils.log_util import logger
 async def serve_worker(stop: asyncio.Event) -> None:
     """仅初始化任务所需资源；要求业务表已初始化，不启动 FastAPI/插件 HTTP 生命周期。"""
     redis = aioredis.Redis(
-        host=RedisConfig.redis_host, port=RedisConfig.redis_port,
-        username=RedisConfig.redis_username or None, password=RedisConfig.redis_password or None,
-        db=RedisConfig.redis_database, decode_responses=True,
+        host=RedisConfig.redis_host,
+        port=RedisConfig.redis_port,
+        username=RedisConfig.redis_username or None,
+        password=RedisConfig.redis_password or None,
+        db=RedisConfig.redis_database,
+        decode_responses=True,
         socket_connect_timeout=SchedulerConfig.scheduler_io_timeout_seconds,
         socket_timeout=SchedulerConfig.scheduler_io_timeout_seconds,
         retry=Retry(NoBackoff(), 0),

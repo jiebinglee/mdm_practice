@@ -34,7 +34,6 @@
 |---|---|---|---|---|
 | T-18 | 确认 .env.\* 是否含真实密钥 | 2026-11-29 审计确认后端 4 份配置被跟踪并包含固定传输私钥，开发配置还含固定 JWT；用户确认仅本机开发／演示。已取消原文件跟踪并保留本机内容，新增无密钥模板、Git／Docker 排除规则、Web／Worker 同源注入和测试环境独立配置；详见 [环境配置与密钥安全](../ruoyi-fastapi-backend/docs/environment-secrets.md)。相关 pytest 68 项通过，改动 Python 文件 Ruff 通过；全量 Ruff 报本次未修改文件中的 25 个问题，未顺手修复。Docker 不可用，未做真实 Compose／容器验证；未轮换本机旧密钥、未重写历史。 | P0 | 进行中（审计与配置隔离已实施；全量 Ruff／真实 Compose 验收未通过或未运行，不宣称整体完成） |
 | T-19 | 确认 requirements.txt 与 requirements-pg.txt 的关系 | 清理 MySQL 时一并确认（方法论 §7 #7）。地图第三部分显示 requirements-pg.txt 已含项目自身安装项 `.` | P2 | 待办 |
-| T-20 | 配好 ruff / 前端 lint / pre-commit，确认现有代码能通过 | 方法论 §12；AGENTS.md 要求任务结束前必须跑检查。**据 T-02**：PC 与移动端 package.json 均没有 lint 脚本，是否新增在这里决定；后端 `ruff check .` 的基线结果尚未记录 | P1 | 待办 |
 | T-21 | openspec init，用"清理 MySQL"走完第一次完整流程 | 依赖 D-02、T-01（T-01 已完成）；方法论 §8。目前仓库里还没有 openspec/ 目录，尚未启用；MySQL 残留（\*.my 文件、.env.dockermy、sql/ruoyi-fastapi.sql 等）留到这次练手时清理。init 后先看 git diff，确认没有改动 AGENTS.md | P1 | 待办 |
 | T-22 | 把练手流程中的摩擦点写入 playbook 第 10 节 | 指令是否生效、tasks 粒度、提交习惯 | P1 | 待办 |
 | T-23 | 设计**跨模块依赖检查**的方法 | 单模块的图回答不了；D-01 已完成，按“新增代码不得新增反向依赖”检查，区分地图登记的 6 类既有宿主/装配例外；动态导入及冻结区依赖检查方法仍待设计，结论回写 playbook | P2 | 待办（D-01 前置决策已解除） |
@@ -45,6 +44,7 @@
 
 | ID | 事项 | 验证说明 |
 |---|---|---|
+| T-20 | 轻量 Ruff／Prettier／pre-commit 门禁与基线修复 | 2026-11-30 按用户确认的轻量方案完成：pre-commit 4.7.0 复用 Ruff 0.17.1／两端 Prettier 3.9.10，只检查暂存文件；前端语义 lint 明确暂缓，不新增 ESLint。修复原 Ruff lint 25 项／格式 11 文件问题及经追加批准的两处租约实现契约，未降低测试预期或全局关闭规则。全 CI Python 范围 Ruff lint／format、四项 pre-commit、Node 执行器 8 项、CI pytest 83 项、后端相关回归 795 项、两端 format:check／test、PC build:prod 均通过。前几次启动因 Redis 超时失败；用户重启 Redis 后 PING 成功，Web 三个接口 HTTP 200，Worker 初始任务加载成功、健康状态 leader、租约／健康 TTL 均53秒且 owner 一致，两进程保留运行。AI 插件依赖缺失、未启用，不代表插件可用；未跑全后端集合／E2E／远程 CI，未手动提交任务或改连接配置。完整范围与复用能力见 [playbook §5.2](playbook.md#52-轻量提交门禁t-20)。 |
 | D-01 | 底座反向依赖规则按建议确定，登记已知宿主/装配依赖例外 | 2026-11-29 用户确认以开源底座上的新增业务开发为重点，现有系统管理能力作为可复用的平台底座，原修改权限不变；核对原 D1 的 6 类源码依赖并在 architecture-map 登记 E-01～E-06，允许保留、不重构历史代码、不授权复制或扩大。AGENTS.md 与 backend.instructions.md 改为“**新增代码**不得新增反向依赖”（包括修改已有文件时新增的依赖），playbook §1.2.3／§9 同步，T-23 前置决策已解除但检查方法仍待办。相对链接目标、行号范围、代码围栏、指令元数据、6 类例外数量、编辑器诊断及 git diff --check 均通过；仅改文档与指令，不改源码或图产物，未运行后端 Ruff／pytest、前端 format:check／test／build:prod 或 E2E，不代表全库单向依赖或自动门禁已通过。 |
 | T-13 | 后端编码规范与 AGENTS.md 对齐 | 2026-11-29 核对 AGENTS、架构地图、pyproject、Ruff 和现有源码入口后修正六处：仅 PostgreSQL（不清理历史残留）、新业务 module_<业务名>、真实岗位样板、最低 Python 3.10、D-03 未定前不新增迁移文件、CLI Web／独立 Worker 启动；另补类型、UTC、事务、并发唯一性和协议端点边界。相对链接、元数据、围栏与差异空白检查通过；仅改文档，未运行后端 Ruff／pytest、前端检查／构建或 E2E。不代表 D-01／D-02／D-03 已拍板。 |
 | T-24 | 补齐编码规范并确定移动端独立规范 | 2026-11-29 更新 PC 规范并收窄到 web 包，补 mobile、testing、sql、scripts，与 backend 共 6 份；移动端沿用 uni-app 自身组件、生命周期、请求和 Pinia，不套 PC Element Plus／动态路由规则。AGENTS 按需索引与方法论数量／清单已同步。六份元数据、围栏、相对链接与新旧文件空白检查通过；仅文档验证，未运行业务测试／构建，未在新会话验证自动附加。工具门禁 T-20、迁移决策 D-03、E2E 命令 T-29 和环境 T-34 仍独立待办。 |

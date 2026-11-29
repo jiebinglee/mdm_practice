@@ -19,6 +19,8 @@ jobs:
           cache: pip
           cache-dependency-path: .github/requirements.txt
       - run: python -m pip install -r .github/requirements.txt
+      - name: Validate pre-commit configuration
+        run: python -m pre_commit validate-config
       - name: Python lint and format
         run: |
           ruff check ruoyi-fastapi-backend ruoyi-fastapi-test .github/scripts .github/tests
@@ -39,6 +41,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+      - name: Test staged Prettier runner
+        run: node --test .github/tests/test_prettier_hook.mjs
       - uses: pnpm/action-setup@v5
         with:
           package_json_file: ruoyi-fastapi-frontend/vue3/web/package.json

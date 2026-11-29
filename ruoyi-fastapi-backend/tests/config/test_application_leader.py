@@ -289,6 +289,30 @@ async def test_close_cancels_both_tasks_and_releases_before_forgetting_redis(lea
 
 
 @pytest.mark.asyncio
+async def test_close_clears_redis_even_when_release_fails(leader_state: SimpleNamespace) -> None:
+    """释放失败仍清理本进程引用，且异常保持可观察，不伪装成功。"""
+    renewal_task = Coordinator.start_application_lock_renewal(leader_state.redis)
+    failure = RedisConnectionError('release unavailable')
+
+    async def release(redis: object, key: str, owner: str) -> bool:
+        assert Coordinator._redis is leader_state.redis
+        assert (redis, key, owner) == (leader_state.redis, LockConstant.APP_STARTUP_LOCK_KEY, OWNER_TOKEN)
+        raise failure
+
+    leader_state.release.side_effect = release
+    with pytest.raises(RedisConnectionError) as raised:
+        await Coordinator.close()
+
+    assert raised.value is failure
+    assert renewal_task.cancelled()
+    assert Coordinator._redis is None
+    assert Coordinator._renewal_task is None
+    assert Coordinator.is_application_leader() is False
+    await Coordinator.close()
+    leader_state.release.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_reacquire_recovers_after_transient_redis_failure(
     monkeypatch: pytest.MonkeyPatch, leader_state: SimpleNamespace
 ) -> None:
@@ -318,7 +342,9 @@ async def test_reacquire_recovers_after_transient_redis_failure(
 
 
 @pytest.mark.asyncio
-async def test_startup_error_cleanup_releases_early_lease_without_full_initialization(leader_state: SimpleNamespace) -> None:
+async def test_startup_error_cleanup_releases_early_lease_without_full_initialization(
+    leader_state: SimpleNamespace,
+) -> None:
     renewal_task = Coordinator.start_application_lock_renewal(leader_state.redis)
 
     with pytest.raises(RuntimeError, match='startup failed before runtime initialization'):
@@ -339,7 +365,7 @@ async def test_startup_error_cleanup_releases_early_lease_without_full_initializ
 
 def test_fresh_import_does_not_import_scheduler_or_access_network() -> None:
     script = dedent(
-        '''
+        """
         import importlib
         import socket
         import sys
@@ -358,7 +384,7 @@ def test_fresh_import_does_not_import_scheduler_or_access_network() -> None:
         )
         assert not scheduler_modules, scheduler_modules
         print('application_leader import is scheduler-free')
-        '''
+        """
     )
     # Inherit the parent's dummy DB environment; never fall back to service configuration.
     result = subprocess.run(

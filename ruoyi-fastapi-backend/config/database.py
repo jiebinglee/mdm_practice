@@ -280,8 +280,10 @@ def create_async_db_engine(
 
 
 def create_sync_db_engine(
-    echo: bool | None = None, config: DataBaseSettings | DataSourceSettings | None = None,
-    *, connect_args: dict[str, Any] | None = None,
+    echo: bool | None = None,
+    config: DataBaseSettings | DataSourceSettings | None = None,
+    *,
+    connect_args: dict[str, Any] | None = None,
 ) -> Engine:
     """
     创建同步SQLAlchemy Engine

@@ -246,6 +246,73 @@ $env:PATH = 'C:\Projects\.mdm-tools\node_modules\pnpm\bin;C:\Projects\.mdm-tools
 
 某项失败时，先分清是环境缺依赖、文档过期还是代码问题，再决定改哪里；值得记录的写进第 10 节。
 
+### 5.2 轻量提交门禁（T-20）
+
+2026-11-29 用户确认：**不增加 ESLint，前端语义 lint 暂缓**；复用 Ruff 0.17.1／两端 Prettier 3.9.10，增加 pre-commit 4.7.0。配置在 [.pre-commit-config.yaml](../.pre-commit-config.yaml)，不降低全局规则，不自动修复文件。
+
+- 四个 hook 只检查提交涉及的 Python／PC／移动端文件；不在提交钩子中跑 pytest、构建或 E2E，完整检查仍由 CI 执行。
+- Ruff 由 [环境定位脚本](../.github/scripts/check_ruff.py) 选择已有解释器，不要求 Git GUI 继承终端激活状态：优先显式 `MDM_HOOK_PYTHON`，否则依次检查活动虚拟环境、后端 .venv-pg313、.venv、当前 Python，选择已安装 Ruff 的环境；显式指定无效时失败，不静默回退。版本由后端 requirements-pg 与 CI requirements 固定；两端 Prettier 使用各包 node_modules 中的既有依赖。
+- [Prettier 执行器](../.github/scripts/check_prettier.mjs) 在目标包目录调用本地 Prettier，复用配置和忽略规则，保留非零退出码；空格路径不经 shell 解释，拒绝跨包路径。`--ignore-unknown` 只跳过 Prettier 不支持的文件类型，不忽略可解析文件的格式错误。
+- 首次安装钩子须激活后端虚拟环境；日常 Git GUI 提交无需激活，但须有可启动的 Python、Node 以及已安装的项目依赖。终端检查仍按 §5.1 设置 Node／pnpm PATH。缺依赖应修环境，不用 `--no-verify` 绕过门禁。
+
+首次安装（仓库根目录，Python 已来自后端虚拟环境）：安装更新后的测试依赖，然后安装本仓库钩子并做全量验证。
+
+```powershell
+python -m pip install -r ruoyi-fastapi-backend/requirements-test.txt
+if ($LASTEXITCODE -ne 0) { throw '测试依赖安装失败' }
+python -m pre_commit validate-config
+if ($LASTEXITCODE -ne 0) { throw '提交门禁配置无效' }
+python -m pre_commit install
+if ($LASTEXITCODE -ne 0) { throw '提交钩子安装失败' }
+python -m pre_commit run --all-files
+if ($LASTEXITCODE -ne 0) { throw '提交门禁检查失败' }
+```
+
+日常 `git commit` 自动检查暂存文件；`python -m pre_commit run` 可手动检查暂存文件，`--all-files` 检查 Git 已跟踪文件（不包含尚未暂存的新文件）。检查失败会阻止提交且不会自动改写代码；只针对报告文件修复，再重新暂存、复验。切换／删除虚拟环境后应重新运行 `python -m pre_commit install`，避免钩子保留旧解释器；回退用 `python -m pre_commit uninstall`，不要删除已有其他钩子。
+
+**本次验证与限制**：
+
+| 范围 | 结果 |
+|---|---|
+| 初始 Ruff | lint 25 项告警、格式 11 个文件不通过；PC／移动端格式均通过 |
+| 修复后 Ruff | 与 CI 相同范围（后端、E2E 测试目录、CI 脚本／测试）lint 与格式均通过 |
+| 本机 pre-commit | 已安装；四项 `--all-files` 检查通过 |
+| 门禁测试 | Node 执行器 8 项、CI pytest 83 项通过 |
+| 前端 | PC／移动端 format:check、test 与 PC build:prod 均通过；未增加或执行语义 lint |
+| 后端相关回归 | 首轮 792 通过、2 失败；用户追加批准修复后，config、CLI job、job service、identity（排除 browser／native／integration）795 项全部通过，包含新增释放异常路径测试 |
+| Web／Worker 启动 | 前几次因 Redis 超时失败；2026-11-30 用户重启 Redis 后复验通过：Web 三个接口 HTTP 200，Worker 初始任务加载成功、健康状态 leader、租约与健康 TTL 均为 53 秒且 owner 一致，进程保持运行 |
+| 未运行 | 全后端 CI 常规测试集合、浏览器 E2E、真实远程 CI；无新增业务／表结构，按改动模块回归，未将本机门禁结果当作完整验收 |
+
+首轮两项失败为原有源码／测试契约差异，当时涉及文件与 HEAD 的 AST 结构比较一致。用户随后追加批准两处底座小修复，保留失败断言并补充异常信息验证：
+
+1. [应用租约测试](../ruoyi-fastapi-backend/tests/config/test_application_leader.py) 要求释放期间保留 `_redis`，旧 [close 实现](../ruoyi-fastapi-backend/config/application_leader.py) 提前清空引用；现改为释放尝试后的 finally 清理引用，释放失败仍传播原异常，新增测试同时验证清理和重复关闭。
+2. [调度租约测试](../ruoyi-fastapi-backend/tests/config/test_scheduler_lease_guard.py) 要求领取后 Redis 异常转换为 RuntimeError；[执行器](../ruoyi-fastapi-backend/config/scheduler/executors.py) 现统一生成含原错误信息的 RuntimeError，仍禁止业务调用、记录失败终态，未改变领取／租约检查次数。
+
+两项代码失败已修复；2026-11-30 Redis 恢复后的真实启动验证也已通过，T-20 按用户确认的轻量方案完成。前端语义 lint 按用户决策暂缓，不作为本轻量方案的隐含已完成项；不将本次验收扩大为全后端测试、E2E 或全部插件可用。
+
+**2026-11-30 启动重试**：按用户要求再次运行既有 Web／Worker 任务（Python 3.13、`--env=dev`）；两者仍报 `Timeout connecting to server`。使用同一配置的只读 Redis PING 也连接超时，HTTP `/docs` 不可用，无法读取租约／健康状态，未达到启动验收条件。本次失败 Web 进程树已清理；未改代码、连接配置或数据库／Redis 服务。仅重试启动与更新记录，未重跑上表已通过的 Ruff／pytest／前端检查及构建。
+
+**2026-11-30 Redis 重启后复验**：用户重启服务后，同配置 PING 成功（约 1.12 秒）；启动既有 Web／Worker 任务，`/docs`、`/openapi.json`、`/captchaImage` 均 HTTP 200。Worker 日志确认获得调度锁、初始任务加载完成；只读检查健康状态 leader、PID 27812 为活跃进程、租约／健康 TTL 均 53 秒、owner 一致。两进程保留运行，未手动提交任务、修改代码或连接配置。Web 日志提示 AI 插件缺少 Python 依赖且 enabled=none，AI 插件未通过可用性验收；未擅自安装插件依赖，不影响本次平台启动验证。仅更新记录，未重跑既有代码测试与构建。
+
+**源码／测试改动文件清单**（除上述两处追加修复及补测试，其余仅格式、导入、测试常量和有理由的局部 noqa）：
+
+- 应用／数据库：[application_leader](../ruoyi-fastapi-backend/config/application_leader.py)、[database](../ruoyi-fastapi-backend/config/database.py)。
+- 调度：[client](../ruoyi-fastapi-backend/config/scheduler/client.py)、[lease](../ruoyi-fastapi-backend/config/scheduler/lease.py)、[manager](../ruoyi-fastapi-backend/config/scheduler/manager.py)、[resources](../ruoyi-fastapi-backend/config/scheduler/resources.py)、[worker](../ruoyi-fastapi-backend/config/scheduler/worker.py)、[executors](../ruoyi-fastapi-backend/config/scheduler/executors.py)。
+- 身份中心：[runtime_service](../ruoyi-fastapi-backend/module_identity/service/runtime_service.py)。
+- 测试：[scheduler_helpers](../ruoyi-fastapi-backend/tests/scheduler_helpers.py)、[application_leader](../ruoyi-fastapi-backend/tests/config/test_application_leader.py)、[database_ssl](../ruoyi-fastapi-backend/tests/config/test_database_ssl.py)、[scheduler_leader_lease](../ruoyi-fastapi-backend/tests/config/test_scheduler_leader_lease.py)、[scheduler_lease_guard](../ruoyi-fastapi-backend/tests/config/test_scheduler_lease_guard.py)、[CLI job](../ruoyi-fastapi-backend/tests/cli/runtime/test_job.py)、[job_service](../ruoyi-fastapi-backend/tests/module_admin/service/test_job_service.py)。
+
+局部例外只保留必须逐个清理子进程的 PERF203、调度关闭流程的 PLR0912／PLR0915、完整事务时间线测试的 PLR0915，以及延迟导入测试的 PLC0415；没有新增全局 ignore、跳过或删除测试，不作模块移动或依赖重构，无需重生成 codemap。
+
+**门禁／配套文件清单**：
+
+- 配置与执行器：[.pre-commit-config.yaml](../.pre-commit-config.yaml)、[check_prettier.mjs](../.github/scripts/check_prettier.mjs)。
+- Git GUI 环境修复：[check_ruff.py](../.github/scripts/check_ruff.py)、[test_ruff_hook.py](../.github/tests/test_ruff_hook.py)；修复系统 Python 未安装 Ruff 时的失败，不向系统 Python 安装依赖。
+
+提交门禁修复验证：系统 Python 无 Ruff 的原错误已复现；新定位脚本在同一系统 Python 下检查通过，CI pytest 94 项通过，改动 Python 的 Ruff lint／format 通过。未激活虚拟环境的全量门禁在限制并发后四项通过，两个 Ruff 钩子使用 `require_serial: true`，避免文件分批时同时启动多个环境探测进程。修复发生在原改动已暂存之后，提交前须重新暂存本次修改的门禁配置、脚本、测试与文档，否则 Git 仍会检查旧暂存版本；无需使用 `--no-verify`。
+- 门禁测试与 CI：[test_prettier_hook.mjs](../.github/tests/test_prettier_hook.mjs)、[test_ci_contracts.py](../.github/tests/test_ci_contracts.py)、[ci-quality.yml](../.github/workflows/ci-quality.yml)。
+- 固定开发依赖：[CI requirements](../.github/requirements.txt)、[后端 requirements-test](../ruoyi-fastapi-backend/requirements-test.txt)。
+- 文档：[AGENTS.md](../AGENTS.md)、[playbook.md](playbook.md)、[vibe-coding-backlog.md](vibe-coding-backlog.md)、[vibe-coding-methodology.md](vibe-coding-methodology.md)。
+
 ## 6. 阶段 G：归档与迭代本 playbook
 
 每完成一次变更，花 5 分钟复盘：
@@ -303,6 +370,7 @@ openspec/
 
 | 类别 | 现象 | 原因 | 对策（落到具体位置） |
 |---|---|---|---|
+| 提交门禁 | 终端检查通过，Git GUI 提交报 No module named ruff | language: system 的 python 命令继承 GUI PATH，不继承终端的虚拟环境激活 | .github/scripts/check_ruff.py 定位已有 Ruff 环境，.github/tests/test_ruff_hook.py 覆盖未激活／回退／错误路径；不通过全局安装或跳过 hook 掩盖问题 |
 | Pyreverse | pyreverse 报 Failed to import module \_\_init\_\_ | 后端多数目录没有 \_\_init\_\_.py，是命名空间包，不能直接传目录 | 传 .py 文件列表并加 --source-roots .，统一用 ruoyi-fastapi-backend/docs/codemap/generate.ps1 |
 | Pyreverse | 运行 pyreverse 提示"不是内部或外部命令"；命令还是在 cmd 里执行的 | 未激活装有 pylint 的虚拟环境，或 pylint 未安装；cmd 不识别行尾反引号续行 | 用 PowerShell 并激活虚拟环境，`pyreverse --version` 验证（已写入 §1.2.4） |
 | Pyreverse | 临时图输出目录 docs/_generated/ 在 git status 里显示为 ?? 未跟踪 | .gitignore 未加入该目录，或规则写法与 .gitignore 所在层级不匹配 | 按 §1.2.4 的两种写法之一补进 .gitignore，用 git check-ignore -v 验证（backlog T-31） |
@@ -321,3 +389,4 @@ openspec/
 | 2026-11-29 | §1.2.4 补 .gitignore 的两种写法与 git check-ignore 验证、PowerShell 和虚拟环境的运行说明、PATH 找不到 pyreverse 时的替代调用；第 10 节新增 3 条 Pyreverse 踩坑（命令找不到、_generated/ 未被忽略、README 版本列取错行） |
 | 2026-11-29 | 新增 §5.1“本机环境与验证清单”（含本机 pnpm / node 的 PATH 设置）；起因是首次验证 Web、Worker、pytest 与前端检查时，架构地图里没有对应的验证步骤 |
 | 2026-11-29 | D-01 按建议确定：现有系统管理能力按可复用的平台底座看待，6 类既有关系登记为已知宿主/装配依赖例外，规则约束新增代码不得新增反向依赖；§1.2.3 与 §9 同步，跨模块检查方法 T-23 仍待办 |
+| 2026-11-29 | T-20 选择轻量 Ruff／Prettier pre-commit，§5.2 记录安装、环境要求、基线修复及验证；前端语义 lint 暂缓，后端两项原有契约失败经追加批准修复，795 项回归通过；真实启动因 Redis 超时阻塞，未标整体完成 |

@@ -8,9 +8,9 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from common.constant import OidcAuditEvent
+from config.application_leader import ApplicationLeaderCoordinator
 from config.database import DataSourceRegistry
 from config.env import OidcConfig
-from config.application_leader import ApplicationLeaderCoordinator
 from module_identity.dao.oauth_audit_dao import OAuthAuditDao
 from module_identity.service.audit_service import AuditService
 from module_identity.service.key_service import KeyService, KeyServiceError

@@ -13,6 +13,8 @@ from cli.runtime.job.support import JobDomainSupport
 from common.vo import CrudResponseModel
 
 MISSING_JOB_ID = 99
+JOB_ID = 7
+FAILURE_EXIT_CODE = 22
 
 
 @pytest.mark.parametrize(
@@ -188,7 +190,7 @@ async def test_job_operation_retains_execution_and_sync_results(
     result = (
         {'executionId': 'execution-123', 'status': 'pending'}
         if operation == 'run-once'
-        else {'saved': True, 'synced': False, 'jobs': [{'jobId': 7, 'syncStatus': 'pending'}]}
+        else {'saved': True, 'synced': False, 'jobs': [{'jobId': JOB_ID, 'syncStatus': 'pending'}]}
     )
     response = CrudResponseModel(is_success=True, message=service_message, result=result)
     job_service = SimpleNamespace(
@@ -202,10 +204,10 @@ async def test_job_operation_retains_execution_and_sync_results(
     gateway.get_job_service.return_value = job_service
     service = JobRuntimeService(infrastructure_gateway=gateway)
     method_name = {'run-once': 'run_job_once', 'pause': 'pause_job', 'resume': 'resume_job'}[operation]
-    payload = await getattr(service, method_name)(7)
+    payload = await getattr(service, method_name)(JOB_ID)
     expected_status = {'run-once': None, 'pause': '1', 'resume': '0'}[operation]
     assert payload['ok'] is True
-    assert payload['jobId'] == 7
+    assert payload['jobId'] == JOB_ID
     assert payload['operation'] == operation
     assert payload['operationLabel'] == service.domain_support.build_job_operation_metadata(operation)['operationLabel']
     assert payload['targetStatus'] == expected_status
@@ -216,11 +218,11 @@ async def test_job_operation_retains_execution_and_sync_results(
     )
     job_vo_module = gateway.get_job_vo_module.return_value
     if operation == 'run-once':
-        job_vo_module.JobModel.assert_called_once_with(jobId=7)
+        job_vo_module.JobModel.assert_called_once_with(jobId=JOB_ID)
         job_service.execute_job_once_services.assert_awaited_once_with(session, job_vo_module.JobModel.return_value)
         job_service.edit_job_services.assert_not_awaited()
     else:
-        job_vo_module.EditJobModel.assert_called_once_with(jobId=7, status=expected_status, type='status')
+        job_vo_module.EditJobModel.assert_called_once_with(jobId=JOB_ID, status=expected_status, type='status')
         job_service.edit_job_services.assert_awaited_once_with(session, job_vo_module.EditJobModel.return_value)
         job_service.execute_job_once_services.assert_not_awaited()
     OutputRenderer().emit_output(payload, 'json')
@@ -252,11 +254,11 @@ async def test_job_operation_failure_only_closes_database_session(
     gateway.get_job_service.return_value = job_service
     service = JobRuntimeService(infrastructure_gateway=gateway)
 
-    payload = await service.run_job_operation(operation, 7)
+    payload = await service.run_job_operation(operation, JOB_ID)
 
     assert payload['ok'] is False
     assert payload['error'] == 'database unavailable'
-    assert payload['exit_code'] == 22
+    assert payload['exit_code'] == FAILURE_EXIT_CODE
     session_context.__aexit__.assert_awaited_once()
     gateway.get_scheduler_client.assert_not_called()
 
@@ -264,9 +266,10 @@ async def test_job_operation_failure_only_closes_database_session(
 @pytest.mark.parametrize('arguments', [['--help'], ['worker', '--help']])
 def test_job_help_does_not_import_scheduler(arguments: list[str], forbid_scheduler_imports: None) -> None:
     del forbid_scheduler_imports
-    from typer.testing import CliRunner
+    # 必须等禁止调度导入的 fixture 生效后再导入，才能验证帮助路径的延迟装配。
+    from typer.testing import CliRunner  # noqa: PLC0415
 
-    from cli.groups.job.command import app
+    from cli.groups.job.command import app  # noqa: PLC0415
 
     result = CliRunner().invoke(app, arguments)
 
@@ -278,9 +281,10 @@ def test_job_worker_command_delegates_environment_without_loading_runtime(
     monkeypatch: pytest.MonkeyPatch, forbid_scheduler_imports: None
 ) -> None:
     del forbid_scheduler_imports
-    from typer.testing import CliRunner
+    # 同上，导入本身属于被测行为，不能提前到模块加载阶段。
+    from typer.testing import CliRunner  # noqa: PLC0415
 
-    from cli.groups.job import command
+    from cli.groups.job import command  # noqa: PLC0415
 
     controller = SimpleNamespace(worker=MagicMock())
     monkeypatch.setattr(command, '_JOB_COMMAND_CONTROLLER', controller)
@@ -292,7 +296,8 @@ def test_job_worker_command_delegates_environment_without_loading_runtime(
 
 
 def test_job_worker_prepares_environment_before_lazy_import(monkeypatch: pytest.MonkeyPatch) -> None:
-    from cli.groups.job.controller import JobCommandController
+    # 不提前缓存控制器，保持各导入顺序用例之间的隔离。
+    from cli.groups.job.controller import JobCommandController  # noqa: PLC0415
 
     events: list[str] = []
     builder = SimpleNamespace(build=MagicMock(side_effect=lambda *args: events.append('environment')))

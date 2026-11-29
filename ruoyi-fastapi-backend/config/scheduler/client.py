@@ -18,9 +18,13 @@ class SchedulerCommandClient:
         async def publish() -> None:
             timeout = SchedulerConfig.scheduler_notify_timeout_seconds
             redis = aioredis.Redis(
-                host=RedisConfig.redis_host, port=RedisConfig.redis_port,
-                username=RedisConfig.redis_username or None, password=RedisConfig.redis_password or None,
-                db=RedisConfig.redis_database, socket_connect_timeout=timeout, socket_timeout=timeout,
+                host=RedisConfig.redis_host,
+                port=RedisConfig.redis_port,
+                username=RedisConfig.redis_username or None,
+                password=RedisConfig.redis_password or None,
+                db=RedisConfig.redis_database,
+                socket_connect_timeout=timeout,
+                socket_timeout=timeout,
                 retry=Retry(NoBackoff(), 0),
             )
             try:
