@@ -33,16 +33,16 @@ codemap\
 
 | 模块 | 源码分支 | 源码提交 | 生成日期 | Pyreverse 版本 | 状态 |
 |---|---|---|---|---|---|
-| infrastructure | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| scheduler | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| admin | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| identity | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| generator | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| plugin | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| plugin-core | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| task | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| cli | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
-| application | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pyreverse is included in pylint: | 最新 |
+| infrastructure | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pylint 4.1.4 | 最新 |
+| scheduler | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pylint 4.1.4 | 最新 |
+| admin | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pylint 4.1.4 | 最新 |
+| identity | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pylint 4.1.4 | 最新 |
+| generator | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pylint 4.1.4 | 最新 |
+| plugin | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pylint 4.1.4 | 最新 |
+| plugin-core | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pylint 4.1.4 | 最新 |
+| task | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pylint 4.1.4 | 最新 |
+| cli | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pylint 4.1.4 | 最新 |
+| application | chore/cleanup-remove-react-vue2-keep-vue3 | 2c101d9 | 2026-11-19 | pylint 4.1.4 | 最新 |
 
 generate.ps1 运行结束时会打印可直接粘贴的表格行；下面的命令用于手动获取：
 

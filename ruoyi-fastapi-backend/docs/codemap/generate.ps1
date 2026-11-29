@@ -126,7 +126,11 @@ foreach ($name in $names) {
 $branch = (git branch --show-current)
 $sha = (git rev-parse --short HEAD)
 $date = Get-Date -Format 'yyyy-MM-dd'
-$ver = (pyreverse --version | Select-Object -First 1)
+$verOutput = & pyreverse --version 2>&1
+if ($LASTEXITCODE -ne 0) { throw 'pyreverse --version failed' }
+$ver = @($verOutput | Where-Object { $_ -match '^pylint\s+\S+' } | Select-Object -First 1)
+if ($ver.Count -ne 1) { throw "Could not parse pylint version from pyreverse --version: $($verOutput -join ' | ')" }
+$ver = $ver[0].Trim()
 $latest = -join ([char]0x6700, [char]0x65B0)   # the word "latest" in Chinese
 Write-Host ''
 Write-Host 'Paste into the README generation-info table:'
