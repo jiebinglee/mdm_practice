@@ -14,44 +14,48 @@
 |---|---|---|---|---|---|
 | D-01 | **底座反向依赖业务**的规则口径。architecture-map D1 已确认现有代码里有 6 处这类依赖（认证依赖→管理登录服务、身份中心→管理用户模型、调度→管理 DAO、工具→生成器 VO、插件宿主→管理服务、CLI 网关→生成器服务） | 建议：把这 6 处登记为"已知宿主/装配依赖例外"，规则改为"**新增代码**不得新增反向依赖"。另一选项是逐个重划边界，成本高，不建议 | AGENTS.md 的"底座不得反向依赖业务模块"一行；architecture-map D1；playbook §1.2.3 的"待另行讨论"和 §9 末项 | P0 | 待办 |
 | D-02 | **MySQL 清理范围**。除 .my 文件外，源码里还有 MySQL 驱动适配（config/database.py）、生成器元数据适配（module_generator/dao/gen_dao.py）、插件数据库兼容声明（plugins/core/manifest/schema.py）；architecture-map D2 | 建议分两批：①文件、CI、脚本；②代码兼容分支。第②批动底座，必须走 OpenSpec。**已定**：MySQL 残留不提前清理，作为首次使用 OpenSpec 的练手任务（见 T-21）；清理前 AGENTS.md 已写明 AI 不要顺手清理 | OpenSpec 变更 remove-mysql-support 的 proposal 范围；architecture-map D2；方法论 §7 #1 和 §8 的验收标准；backend.instructions.md §3 | P0 | 待办（已定：不单独清理，留到首次 OpenSpec 练手 T-21 时处理；范围仍待定） |
-| D-03 | **表结构变更方式**：alembic 还是 SQL 脚本（alembic 目录下目前没有 versions/） | 方法论倾向 alembic，前提是先建基线迁移；**你的倾向**：SQL 脚本更直接，alembic 还没研究、担心太复杂。目前只看到 alembic 目录下有 env.py、README、script.py.mako，没有 versions/。选定前 AGENTS.md 禁止新增迁移文件。**补充（来自地图第 2 分区）**：sql/ruoyi-fastapi-pg.sql 是含 drop table 的完整初始化脚本，不能当升级脚本重跑；Web 启动时靠 Base.metadata.create_all 建表。若选 SQL 脚本，还需另定增量脚本的约定（放哪、怎么命名、怎么执行） | AGENTS.md 两处【待定】；backend.instructions.md §3 最后一条（目前要求同步提供建表/改表 SQL）；方法论 §7 #2 | P0 | 待办 |
+| D-03 | **表结构变更方式**：alembic 还是 SQL 脚本（alembic 目录下目前没有 versions/） | 方法论倾向 alembic，前提是先建基线迁移；**你的倾向**：SQL 脚本更直接，alembic 还没研究、担心太复杂。目前只看到 alembic 目录下有 env.py、README、script.py.mako，没有 versions/。选定前 AGENTS.md 禁止新增迁移文件。**补充（来自地图第 2 分区）**：sql/ruoyi-fastapi-pg.sql 是含 drop table 的完整初始化脚本，不能当升级脚本重跑；Web 启动时靠 Base.metadata.create_all 建表。若选 SQL 脚本，还需另定增量脚本的约定（放哪、怎么命名、怎么执行）。**补充（来自地图第三部分 R2）**：Worker 文档要求启动前完成初始化/迁移，cli_usage.md §4.3 有 revision/upgrade 示例，但项目没有迁移基线；已有库的升级交付步骤也要在这次一并定下 | AGENTS.md 两处【待定】；backend.instructions.md §3 最后一条（目前要求同步提供建表/改表 SQL）；方法论 §7 #2 | P0 | 待办 |
 | D-04 | **冻结区范围**：**已定**：plugins/ai 归业务区，vue3/mobile 归工作区，不冻结。**仍待定**：Rust 原生插件、cli/tui、OIDC 身份中心，业务用不用 | 不用的先冻结，稳定后再考虑删除（直接删可能牵连测试和 CI） | AGENTS.md 冻结区【待定】；方法论 §7 #3 | P0 | 待办 |
 
 #### 2. 补全 AGENTS.md 与 architecture-map
 
 | ID | 任务 | 依据与说明 | 涉及文件 | 完成标准 | 优先级 | 状态 |
 |---|---|---|---|---|---|---|
-| T-01 | 提取 **Web / Worker 启动命令**并填入 AGENTS.md | 运行第 3 个提示词（.github/prompts/ 下的 runtime 提示词）；backend.instructions.md §8 里有 python app.py --env=dev，可作为候选，需用 docs/scheduler_worker.md 核实 | AGENTS.md；architecture-map 第三部分 | AGENTS.md 无"启动：【待补】"；地图第三部分版本头有日期和提交 | P0 | 待办 |
-| T-02 | 补**前端检查命令** | 以 ruoyi-fastapi-frontend/vue3/web 和 vue3/mobile 各自 package.json 的 scripts 为准（移动端已算工作区）。**补充（据地图第 2 分区，未核验）**：vue3/web/package.json 有 format:check、test、build:prod，无 lint 脚本；AGENTS.md 先填这三项，是否新增 lint 归入 T-20 | AGENTS.md | AGENTS.md 无"前端检查：【待补】" | P0 | 待办 |
 | T-05 | 补地图第 1、2 分区**可能遗漏的可复用能力** | 对照目录树的推断，需对照源码确认：后端 utils 里的 jwt_util、pwd_util、upload_util、file_util、cron_util、string_util、common_util、message_util；前端 src/plugins（modal、download、tab、cache）与 FileUpload、ImageUpload、Editor、ExcelImportDialog、TreePanel、Crontab、RightToolbar 等组件；管理服务 captcha、notice、online、cache、server、transport_crypto | architecture-map 第 1、2 分区 | 确认存在的已补入；不存在的不写 | P1 | 待办 |
-| T-29 | 补**后端 pytest 与 E2E 的精确命令**并填入 AGENTS.md | 地图第 2 分区最后一步的【待确认】：AGENTS.md 只写了测试范围，ruoyi-fastapi-backend/pyproject.toml 里没有测试命令入口。需从 CI（.github/workflows/）和 ruoyi-fastapi-test 的说明核实，不要自编 | AGENTS.md；architecture-map 第二部分（去掉对应【待确认】） | AGENTS.md 有改动模块 pytest、全量 pytest、岗位 E2E 的命令；地图对应【待确认】已去掉 | P0 | 待办 |
+| T-29 | 补**后端 pytest 与 E2E 的精确命令**并填入 AGENTS.md | 地图第 2 分区最后一步的【待确认】：AGENTS.md 只写了测试范围，ruoyi-fastapi-backend/pyproject.toml 里没有测试命令入口。**进展**：改动模块 pytest（`python -m pytest <路径> -q`、`ruoyi dev test <路径> -q`，用户均验证通过）和 CI 常规集合已填入 AGENTS.md「命令」。**剩余**：①岗位 E2E 的精确命令——README 和 ci-e2e.yml 只有完整 `-m e2e` 命令，没有岗位专用命令（地图第三部分 R4）；AGENTS.md 目前只指向地图，未在本机验证；②地图第 2 分区最后一步的两处【待确认】待处理：前端 lint 已确认"无"可去掉，pytest/E2E 改为指向第三部分 R3、R4 | AGENTS.md；architecture-map 第二部分（去掉对应【待确认】） | 岗位 E2E 命令已确认或已决定只写完整命令；地图第 2 分区对应【待确认】已处理 | P0 | 进行中（地图第 2 分区两处【待确认】已由补丁脚本处理，待运行并核对 git diff；岗位 E2E 命令仍待定） |
 
 #### 3. 文档修整
 
 | ID | 任务 | 依据与说明 | 涉及文件 | 完成标准 | 优先级 | 状态 |
 |---|---|---|---|---|---|---|
-| T-13 | backend.instructions.md 与 AGENTS.md **对齐** | ①§3 写"同时兼容 MySQL 与 PostgreSQL"，AGENTS.md 是"仅 PostgreSQL、不恢复 MySQL"（D-02）；②§1 写"新模块放在 module_admin/ 下"，AGENTS.md 是业务区 module\_\<业务名\>/，module_admin 大改要走 OpenSpec；③§2 模板写 system_user_controller.py，地图里的样板是 user_controller.py，需确认文件是否存在；④§4 写"兼容 Python 3.9"，需对照 pyproject.toml 确认；⑤§3 要求"同步提供建表/改表 SQL"，与 D-03 相关 | .github/instructions/backend.instructions.md | 五处都与 AGENTS.md 和实际代码一致 | P0 | 待办 |
+| T-13 | backend.instructions.md 与 AGENTS.md **对齐** | ①§3 写"同时兼容 MySQL 与 PostgreSQL"，AGENTS.md 是"仅 PostgreSQL、不恢复 MySQL"（D-02）；②§1 写"新模块放在 module_admin/ 下"，AGENTS.md 是业务区 module\_\<业务名\>/，module_admin 大改要走 OpenSpec；③§2 模板写 system_user_controller.py，地图里的样板是 user_controller.py，需确认文件是否存在；④§4 写"兼容 Python 3.9"，需对照 pyproject.toml 确认（地图第三部分已见 pyproject 声明最低 Python 3.10、CI 覆盖 3.10–3.14，可作核对依据）；⑤§3 要求"同步提供建表/改表 SQL"，与 D-03 相关；⑥§8 的启动自检仍是 python app.py --env=dev 且未提独立 Worker，与 AGENTS.md「命令」和 cli_usage.md 推荐的 ruoyi app run / ruoyi job worker 不一致（地图第三部分 R1；旧入口并未失效，只是口径要统一） | .github/instructions/backend.instructions.md | 六处都与 AGENTS.md 和实际代码一致 | P0 | 待办 |
 | T-24 | **补齐缺少的编码规范**（.github/instructions/） | D-05、D-06 已定：编码规范统一放在该目录。backend、frontend 两个文件已就位（目录树已确认），**现阶段不核对内容正确性**。尚缺：测试、SQL 规范（方法论原规划四个）；移动端（uni-app）是否沿用 frontend 的规范，需一并确认。补建，或在方法论里把数量改成实际数量。后端内容与 AGENTS.md 的对齐见 T-13 | .github/instructions/；vibe-coding-methodology.md | 缺少的规范已补建，或方法论里的数量已调整；移动端有结论 | P1 | 待办 |
 | T-25 | OpenSpec 启用后，**清理 AGENTS.md 里的过渡条款** | AGENTS.md 里有两处临时说明：①"OpenSpec 尚未启用"（启用前先给书面方案）；②"MySQL 残留暂不处理，留待首次 OpenSpec 清理"。T-21 完成后都应去掉 | AGENTS.md | 两处过渡条款已删除 | P1 | 待办（依赖 T-21） |
 | T-31 | 把 docs/\_generated/ 加入 .gitignore 并确认生效 | playbook §1.2.4 要求临时图不入库，但用户运行 pyreverse 后 git status --porcelain 显示 ?? ruoyi-fastapi-backend/docs/\_generated/，说明当前没被忽略。可能原因：根目录 .gitignore 里写 docs/\_generated/ 只匹配根下的 docs，匹配不到 ruoyi-fastapi-backend/docs。做法：根 .gitignore 写 ruoyi-fastapi-backend/docs/\_generated/，或后端目录的 .gitignore 写 docs/\_generated/；用 git check-ignore -v 验证。我未读取仓库的 .gitignore，原因是推测 | .gitignore | 生成临时图后 git status --porcelain 无该目录；git check-ignore -v 能命中 | P1 | 待办 |
 | T-32 | 修正 codemap/README.md 的"Pyreverse 版本"列 | 用户贴出的 git diff 里，表格 10 行该列都是 pyreverse is included in pylint:，不是版本号，像是 pyreverse --version 的第一行被截取；generate.ps1 打印表格行时可能是同一个取值逻辑（我未读取脚本）。先运行 pyreverse --version 确认哪一行是版本号 | ruoyi-fastapi-backend/docs/codemap/README.md；generate.ps1 | 该列写实际的 pylint 版本；脚本取对行，重新运行不再出现该文字 | P2 | 待办 |
+| T-33 | 修正 cli_usage.md 里**过期的 pytest 单文件示例** | 地图第三部分 R3：cli_usage.md §4 的示例是 `ruoyi dev test tests/test_log_sanitize_util.py`，该文件实际在 ruoyi-fastapi-backend/tests/utils/test_log_sanitize_util.py。路径已核对，用户在本机验证过 `ruoyi dev test <路径> -q` 可用 | ruoyi-fastapi-backend/docs/cli_usage.md | 示例路径与实际文件一致 | P2 | 进行中（apply_docs_edits.py 已含该修正，待运行并核对 git diff） |
+| T-35 | **精简地图第三部分**（只删不改事实） | 第三部分体量过大，而 AGENTS.md 要求 AI 每次任务前先读地图，会拖高每次对话的上下文成本。①命令里写死了本机绝对路径 C:\\Projects\\MDM\\...，应改为相对仓库根目录；②前端 package.json 脚本整表原样照抄（移动端 40 多个，如 dev:mp-baidu、upload:dev），只保留检查、测试、构建相关的几条，其余写"完整脚本见 package.json"；③sys_job 种子 INSERT 与配置字段大表可压缩；④"检查与测试命令"的精简版已放进 AGENTS.md「命令」，地图里只留 CI 差异与引用。原因之一是提示词 3 的"原样引用 package.json 脚本"一条；下次重新生成前，提示词也要改（相对路径、只列检查/测试/构建脚本） | architecture-map 第三部分；.github/prompts/ 下的 runtime 提示词 | 第三部分无本机绝对路径，无整表照抄的脚本清单；事实性内容未被改动 | P1 | 进行中（apply_docs_edits.py 已含该精简：绝对路径改相对、前端脚本表压缩为检查/测试/构建 12 条、sys_job 种子 INSERT 改为引用；待运行并核对 git diff。仍需另外改提示词：相对路径、只列检查/测试/构建脚本） |
 
 #### 4. 开始业务开发前的启动事项
 
 | ID | 任务 | 依据与说明 | 优先级 | 状态 |
 |---|---|---|---|---|
-| T-18 | 确认 .env.\* 是否含真实密钥 | git ls-files 查是否被跟踪；含密钥的改成 .env.example（方法论 §7 #4） | P0 | 待办 |
-| T-19 | 确认 requirements.txt 与 requirements-pg.txt 的关系 | 清理 MySQL 时一并确认（方法论 §7 #7） | P2 | 待办 |
-| T-20 | 配好 ruff / 前端 lint / pre-commit，确认现有代码能通过 | 方法论 §12；AGENTS.md 要求任务结束前必须跑检查 | P1 | 待办 |
-| T-21 | openspec init，用"清理 MySQL"走完第一次完整流程 | 依赖 D-02、T-01；方法论 §8。目前仓库里还没有 openspec/ 目录，尚未启用；MySQL 残留（\*.my 文件、.env.dockermy、sql/ruoyi-fastapi.sql 等）留到这次练手时清理 | P1 | 待办 |
+| T-18 | 确认 .env.\* 是否含真实密钥 | git ls-files 查是否被跟踪；含密钥的改成 .env.example（方法论 §7 #4）。**注意**：仓库已改为 public，这条风险已是实际风险，应排在最前 | P0 | 待办 |
+| T-19 | 确认 requirements.txt 与 requirements-pg.txt 的关系 | 清理 MySQL 时一并确认（方法论 §7 #7）。地图第三部分显示 requirements-pg.txt 已含项目自身安装项 `.` | P2 | 待办 |
+| T-20 | 配好 ruff / 前端 lint / pre-commit，确认现有代码能通过 | 方法论 §12；AGENTS.md 要求任务结束前必须跑检查。**据 T-02**：PC 与移动端 package.json 均没有 lint 脚本，是否新增在这里决定；后端 `ruff check .` 的基线结果尚未记录 | P1 | 待办 |
+| T-21 | openspec init，用"清理 MySQL"走完第一次完整流程 | 依赖 D-02、T-01（T-01 已完成）；方法论 §8。目前仓库里还没有 openspec/ 目录，尚未启用；MySQL 残留（\*.my 文件、.env.dockermy、sql/ruoyi-fastapi.sql 等）留到这次练手时清理。init 后先看 git diff，确认没有改动 AGENTS.md | P1 | 待办 |
 | T-22 | 把练手流程中的摩擦点写入 playbook 第 10 节 | 指令是否生效、tasks 粒度、提交习惯 | P1 | 待办 |
 | T-23 | 设计**跨模块依赖检查**的方法 | 单模块的图回答不了；D-01 拍板后再做，结论回写 playbook | P2 | 待办（依赖 D-01） |
 | T-30 | 照地图第 2 分区清单建一个 demo 模块走一遍 | 依赖 D-03（若表结构方式未定，先只走到建表前）；T-28 已完成。走不通的地方就是地图错误，记入 playbook §10。**注意样板 post 的三个问题，别照抄**：①post 没有专用后端测试；②名称和编码的唯一性只在服务层校验，DO 与建表 SQL 没有 UNIQUE 约束；③VO 有 begin_time/end_time，DAO 实际不筛选日期 | P1 | 待办（依赖 D-03） |
+| T-34 | 确认**浏览器 E2E 环境缺独立 Worker** 的影响 | 地图第三部分 R5（静态发现，未运行）：根 docker-compose.pg.yml 有独立 Worker，但 ruoyi-fastapi-test/docker-compose.test.pg.yml 只有前端、Web、PostgreSQL、Redis，prepare_e2e_compose.py 也不新增 Worker；而 test_job_management.py 要等调度同步、执行 success 和日志落库。需要实际在专用测试库上跑一次完整 E2E 来确认，不能据此断言 CI 已失败或已通过。结论若是缺口，补 Worker 或调整用例，属改测试环境，先给方案 | P1 | 待办 |
 
 #### 5. 已完成
 
 | ID | 事项 | 验证说明 |
 |---|---|---|
+| T-01 | Web / Worker 启动命令填入 AGENTS.md | AGENTS.md「命令」已写 `ruoyi app run --env=dev` 与 `ruoyi job worker --env=dev`，并注明 Web 不执行定时任务。architecture-map 第三部分已生成（版本表第 3 行：2026-11-29，5b7fa1f）。用户在本机验证：Web、Worker 分别启动成功；后台"执行一次"种子任务"系统默认（无参）"，Worker 日志显示执行成功（我看到用户贴出的日志，未自行运行）。我未在仓库内核验 AGENTS.md 新版，覆盖入库后生效。备注：backend.instructions.md §8 的旧口径见 T-13 ⑥ |
+| T-02 | 前端检查命令填入 AGENTS.md | PC 端：format:check、test、build:prod；移动端：format:check、test；两端均无 lint 脚本（是否新增见 T-20）。用户在本机实际运行通过。本机 pnpm / node 不在系统 PATH，每个新 PowerShell 需先设置一次 PATH；具体命令放在 playbook §5.1（含本机工具目录，换机器要改），AGENTS.md「命令」只留指引我未在仓库内核验 AGENTS.md 新版；同时把「完成标准」里的"前端 lint"改成了实际存在的检查名称 |
+| — | 确认新增业务定时任务无需修改 JOB_WHITE_LIST | 用户 grep 得到 ruoyi-fastapi-backend/common/constant.py:132：`JOB_WHITE_LIST = ['module_task']`。我读了 config/scheduler/job_adapter.py：validate_allowed_target() 按"前缀加点"匹配，即调用目标须以 `module_task.` 开头。因此业务任务写在 module_task/ 下即可，无需改底座，与 AGENTS.md 不冲突；已在 AGENTS.md「目录与权限」业务定时任务一行补充 |
 | — | 方法论 §10 的 AGENTS.md 草稿已删除，改为"以仓库根 AGENTS.md 为准" | 已核对方法论当前内容 |
 | — | AGENTS.md 中 codemap 路径部分修正 | "开始任何任务前"和"保持文档同步"两处已写成完整路径；其余见 T-08 |
 | — | playbook 新增统一踩坑入口 | 已出稿，见 T-11 |

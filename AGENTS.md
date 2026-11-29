@@ -18,10 +18,20 @@
 - 已有能力（鉴权、权限装饰器、分页、统一响应、日志、字典、工具函数）不得重复实现。
 
 ### 命令
-- Web 启动：【待补】  Worker 启动：【待补】
-- 后端检查（在 ruoyi-fastapi-backend 下）：ruff check .
-- 后端测试：日常只跑改动模块的 pytest，合并前跑全量
-- 前端检查（在 ruoyi-fastapi-frontend/vue3/web 或 vue3/mobile 下）：【待补，以各自 package.json scripts 为准】
+
+工作目录均相对仓库根目录。以下命令已在本机实际运行通过（浏览器 E2E 除外）。
+- 后端 Python 命令需先激活虚拟环境（在 ruoyi-fastapi-backend 下）。
+- 本机 pnpm / node 不在系统 PATH 时，每个新打开的 PowerShell 先设置一次 PATH，具体命令见 docs/playbook.md §5.1；找不到 pnpm 命令时先检查这一步。
+- Web 启动（在 ruoyi-fastapi-backend 下）：`ruoyi app run --env=dev`
+- Worker 启动（在 ruoyi-fastapi-backend 下，另开终端）：`ruoyi job worker --env=dev`
+  - Web 不执行定时任务；涉及定时任务的改动，必须同时启动 Worker 才能验证。
+- 后端检查（在 ruoyi-fastapi-backend 下）：`ruff check .`
+- 后端测试（在 ruoyi-fastapi-backend 下）：
+  - 日常只跑改动相关的文件或目录：`python -m pytest <测试路径> -q`，或 `ruoyi dev test <测试路径> -q`
+  - 合并前跑 CI 常规集合：`python -m pytest tests -q -m 'not browser and not native and not integration' --strict-markers`
+- PC 端前端检查（在 ruoyi-fastapi-frontend/vue3/web 下）：`pnpm run format:check`、`pnpm run test`、`pnpm run build:prod`。没有 lint 脚本。
+- 移动端前端检查（在 ruoyi-fastapi-frontend/vue3/mobile 下）：`pnpm run format:check`、`pnpm run test`。没有 lint 脚本。
+- 浏览器 E2E 需要专用测试库、Redis 和独立 Worker，不要在开发库上运行；步骤与已知缺口见 docs/architecture-map.md 第三部分，尚未在本机验证。
 - 不确定命令时先查 docs/ 或 package.json，不要凭记忆编造。
 
 ### 目录与权限
@@ -29,7 +39,7 @@
 | 区域 | 目录 | 规则 |
 |---|---|---|
 | 业务区 | ruoyi-fastapi-backend/module_<业务名>/，分层 controller / service / dao / entity(do, vo)；现有的 plugins/ai/ 也按业务区处理 | 主要工作区 |
-| 业务定时任务 | ruoyi-fastapi-backend/module_task/ | 由 worker 执行；不自行另起调度 |
+| 业务定时任务 | ruoyi-fastapi-backend/module_task/ | 由 worker 执行；不自行另起调度。新增任务写在该目录下即可，无需改 JOB_WHITE_LIST（白名单为 module_task 包前缀） |
 | 前端业务 | PC 端 ruoyi-fastapi-frontend/vue3/web/src；移动端 ruoyi-fastapi-frontend/vue3/mobile/src | 主要工作区 |
 | 系统管理 | ruoyi-fastapi-backend/module_admin/、module_generator/、module_plugin/ | 小改可以；大改先走 OpenSpec |
 | 底座 | ruoyi-fastapi-backend/ 下的 app.py server.py common/ config/ middlewares/ utils/ exceptions/ sub_applications/ module_identity/ plugins/core/ cli/ | 只调用，不修改；必须改时先走 OpenSpec 并说明理由 |
@@ -76,7 +86,7 @@
 ### 完成标准
 
 任务结束前必须完成并汇报：
-- 运行了哪些检查（ruff、pytest、前端 lint），各自结果；未运行的说明原因。
+- 运行了哪些检查（后端 ruff 与 pytest；前端 format:check、test，PC 端另有 build:prod），各自结果；未运行的说明原因。
 - 改动文件清单。
 - 复用了哪些现有能力（给出路径）。
 - 未解决事项、【待确认】项、对规范或文档的更新建议。

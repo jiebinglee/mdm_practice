@@ -224,6 +224,28 @@ openspec init                                # 选择 GitHub Copilot 等所用�
 
 让 AI 先写测试（或先写验收场景）再写实现，对"可靠性"帮助最大。
 
+### 5.1 本机环境与验证清单
+
+换机器、重装环境或新人上手时按下面检查；工作目录相对仓库根目录，每项都以“能看到什么”为通过标准。
+
+**环境准备（只做一次）**：本机有可用的 PostgreSQL 和 Redis，数据库用 `ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql` 在**空库**上初始化（该脚本含 drop table，不能对已有数据的库重跑）；`ruoyi-fastapi-backend/.env.dev.local` 里放好 `DB_SOURCES`（格式见 `ruoyi-fastapi-backend/docs/local_postgresql.md`，该文件不提交）；在 `ruoyi-fastapi-backend` 下创建并激活虚拟环境，安装 `requirements-pg.txt` 与 `requirements-test.txt`。
+
+**pnpm / node 不在系统 PATH 时**：每个新打开的 PowerShell 先执行一次（关闭终端后需重新设置；pnpm.cmd 创建后一直保留，需要重设的只有 PATH）。下面是作者本机的工具目录，换机器要改成自己的路径：
+
+```powershell
+$env:PATH = 'C:\Projects\.mdm-tools\node_modules\pnpm\bin;C:\Projects\.mdm-tools\node_modules\node\bin;' + $env:PATH
+```
+
+| # | 检查项 | 做法 | 通过标准 |
+|---|---|---|---|
+| 1 | Web 与 Worker 分别启动 | 两个终端，都在 `ruoyi-fastapi-backend` 下激活同一虚拟环境：`ruoyi app run --env=dev`；`ruoyi job worker --env=dev` | 两个进程都不报错退出；Worker 取得租约并完成首次同步后才算就绪，进程存活不等于就绪 |
+| 2 | 定时任务链路 | 后台“系统监控 → 定时任务”，对种子任务“系统默认（无参）”点“执行一次”；不要点 `purge_recycle_bin`，它会真实删除文件 | 运行记录变为 success，Worker 终端有任务输出和“执行成功”日志 |
+| 3 | 后端测试 | 在 `ruoyi-fastapi-backend` 下：`python -m pytest <测试路径> -q`，或 `ruoyi dev test <测试路径> -q` | 测试通过；合并前再跑 CI 常规集合（命令见 AGENTS.md「命令」） |
+| 4 | 前端检查 | 先设置 PATH，再在 `ruoyi-fastapi-frontend/vue3/web`、`vue3/mobile` 下执行 `pnpm run format:check`、`pnpm run test`（PC 另有 `pnpm run build:prod`） | 全部通过；两端都没有 lint 脚本 |
+| 5 | 业务任务白名单 | `git grep -n "JOB_WHITE_LIST" -- ruoyi-fastapi-backend` | 定义处为 `JOB_WHITE_LIST = ['module_task']`；业务任务写在 `module_task/` 下即可，无需改底座 |
+
+某项失败时，先分清是环境缺依赖、文档过期还是代码问题，再决定改哪里；值得记录的写进第 10 节。
+
 ## 6. 阶段 G：归档与迭代本 playbook
 
 每完成一次变更，花 5 分钟复盘：
@@ -297,3 +319,4 @@ openspec/
 | 2026-11-28 | 按 D-06（不建 docs/conventions.md）修改：§2 开头、§2.2、§8、§9、§10 中的 conventions.md 引用已删除或改指向 .github/instructions/ |
 | 2026-11-29 | §1.2.3 第 4 项补充：非 Python 路径（SQL、前端、测试）用 git ls-files 或 Test-Path 核对，并加示例命令；起因是地图第 2 分区含大量 Python 以外的路径，临时图覆盖不到 |
 | 2026-11-29 | §1.2.4 补 .gitignore 的两种写法与 git check-ignore 验证、PowerShell 和虚拟环境的运行说明、PATH 找不到 pyreverse 时的替代调用；第 10 节新增 3 条 Pyreverse 踩坑（命令找不到、_generated/ 未被忽略、README 版本列取错行） |
+| 2026-11-29 | 新增 §5.1“本机环境与验证清单”（含本机 pnpm / node 的 PATH 设置）；起因是首次验证 Web、Worker、pytest 与前端检查时，架构地图里没有对应的验证步骤 |
