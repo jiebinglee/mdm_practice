@@ -59,7 +59,7 @@
 - 业务规则写在 service 层；controller 只管入参出参与权限；dao 只管数据访问。
 - 新增接口必须有权限标识和测试。
 - 只写 PostgreSQL 语法。表结构变更方式：【待定：alembic 或 SQL 脚本；倾向 SQL 脚本，尚未评估 alembic】，定下之前不得自行新增迁移文件。
-- 命名、函数长度、注释等细则见 .github/instructions/（目前有 backend.instructions.md、frontend.instructions.md）。
+- 编码细则按任务读取 [.github/instructions/](.github/instructions/)：后端 [backend](.github/instructions/backend.instructions.md)、PC [frontend](.github/instructions/frontend.instructions.md)、移动端 [mobile](.github/instructions/mobile.instructions.md)、测试 [testing](.github/instructions/testing.instructions.md)、PostgreSQL [sql](.github/instructions/sql.instructions.md)、脚本 [scripts](.github/instructions/scripts.instructions.md)；不要一次读入全部。规范不代表工具门禁已接入，迁移方式仍待定。
 - 保持与相邻代码一致的风格，不顺手重构无关代码。
 - 不写无意义注释；复杂业务规则需用中文注释写明"为什么"。
 

@@ -28,8 +28,6 @@
 
 | ID | 任务 | 依据与说明 | 涉及文件 | 完成标准 | 优先级 | 状态 |
 |---|---|---|---|---|---|---|
-| T-13 | backend.instructions.md 与 AGENTS.md **对齐** | ①§3 写"同时兼容 MySQL 与 PostgreSQL"，AGENTS.md 是"仅 PostgreSQL、不恢复 MySQL"（D-02）；②§1 写"新模块放在 module_admin/ 下"，AGENTS.md 是业务区 module\_\<业务名\>/，module_admin 大改要走 OpenSpec；③§2 模板写 system_user_controller.py，地图里的样板是 user_controller.py，需确认文件是否存在；④§4 写"兼容 Python 3.9"，需对照 pyproject.toml 确认（地图第三部分已见 pyproject 声明最低 Python 3.10、CI 覆盖 3.10–3.14，可作核对依据）；⑤§3 要求"同步提供建表/改表 SQL"，与 D-03 相关；⑥§8 的启动自检仍是 python app.py --env=dev 且未提独立 Worker，与 AGENTS.md「命令」和 cli_usage.md 推荐的 ruoyi app run / ruoyi job worker 不一致（地图第三部分 R1；旧入口并未失效，只是口径要统一） | .github/instructions/backend.instructions.md | 六处都与 AGENTS.md 和实际代码一致 | P0 | 待办 |
-| T-24 | **补齐缺少的编码规范**（.github/instructions/） | D-05、D-06 已定：编码规范统一放在该目录。backend、frontend 两个文件已就位（目录树已确认），**现阶段不核对内容正确性**。尚缺：测试、SQL 规范（方法论原规划四个）；移动端（uni-app）是否沿用 frontend 的规范，需一并确认。补建，或在方法论里把数量改成实际数量。后端内容与 AGENTS.md 的对齐见 T-13 | .github/instructions/；vibe-coding-methodology.md | 缺少的规范已补建，或方法论里的数量已调整；移动端有结论 | P1 | 待办 |
 | T-25 | OpenSpec 启用后，**清理 AGENTS.md 里的过渡条款** | AGENTS.md 里有两处临时说明：①"OpenSpec 尚未启用"（启用前先给书面方案）；②"MySQL 残留暂不处理，留待首次 OpenSpec 清理"。T-21 完成后都应去掉 | AGENTS.md | 两处过渡条款已删除 | P1 | 待办（依赖 T-21） |
 
 #### 4. 开始业务开发前的启动事项
@@ -49,6 +47,8 @@
 
 | ID | 事项 | 验证说明 |
 |---|---|---|
+| T-13 | 后端编码规范与 AGENTS.md 对齐 | 2026-11-29 核对 AGENTS、架构地图、pyproject、Ruff 和现有源码入口后修正六处：仅 PostgreSQL（不清理历史残留）、新业务 module_<业务名>、真实岗位样板、最低 Python 3.10、D-03 未定前不新增迁移文件、CLI Web／独立 Worker 启动；另补类型、UTC、事务、并发唯一性和协议端点边界。相对链接、元数据、围栏与差异空白检查通过；仅改文档，未运行后端 Ruff／pytest、前端检查／构建或 E2E。不代表 D-01／D-02／D-03 已拍板。 |
+| T-24 | 补齐编码规范并确定移动端独立规范 | 2026-11-29 更新 PC 规范并收窄到 web 包，补 mobile、testing、sql、scripts，与 backend 共 6 份；移动端沿用 uni-app 自身组件、生命周期、请求和 Pinia，不套 PC Element Plus／动态路由规则。AGENTS 按需索引与方法论数量／清单已同步。六份元数据、围栏、相对链接与新旧文件空白检查通过；仅文档验证，未运行业务测试／构建，未在新会话验证自动附加。工具门禁 T-20、迁移决策 D-03、E2E 命令 T-29 和环境 T-34 仍独立待办。 |
 | T-35 | 精简地图第三部分并约束 runtime 提示词 | 2026-11-29 在现有初步精简上继续压缩：配置字段改为源码引用与接入注意事项，日常检查统一引用 AGENTS.md，删除包脚本展开与重复的本机命令，保留 CI 差异、E2E 安全前提和来源。第三部分从本次 HEAD 的 294 行减至 191 行，字符量减少约 16.6%；前两部分、版本表与 R1–R5 逐字比较不变，无本机绝对路径、平台脚本整表或种子 INSERT。runtime 提示词已要求相对工作目录、只列必要检查／测试／构建调用、不重复 AGENTS 日常命令，并保留已有验证记录。相对链接目标、代码围栏、编辑器诊断与 git diff --check 均通过；仅改文档和提示词，未运行后端 ruff／pytest、前端 format:check／test／build:prod 或浏览器 E2E。未运行涉及其他任务的 apply_docs_edits.py，未改源码或图产物。 |
 | T-31 | 把临时图目录加入 .gitignore 并确认生效 | 2026-11-29 在本机核验：根 .gitignore 第 157 行已含 `ruoyi-fastapi-backend/docs/_generated/`，无需重复修改。现有临时图 classes_post.dot、packages_post.dot 均由 `git check-ignore -v` 命中该规则；`git ls-files -- ruoyi-fastapi-backend/docs/_generated/` 无输出，确认没有已跟踪文件；`git status --porcelain --untracked-files=all -- ruoyi-fastapi-backend/docs/_generated/` 无输出，临时图未出现在普通 Git 状态中。仅更新任务记录，未重新生成或修改图文件。 |
 | T-01 | Web / Worker 启动命令填入 AGENTS.md | AGENTS.md「命令」已写 `ruoyi app run --env=dev` 与 `ruoyi job worker --env=dev`，并注明 Web 不执行定时任务。architecture-map 第三部分已生成（版本表第 3 行：2026-11-29，5b7fa1f）。用户在本机验证：Web、Worker 分别启动成功；后台"执行一次"种子任务"系统默认（无参）"，Worker 日志显示执行成功（我看到用户贴出的日志，未自行运行）。我未在仓库内核验 AGENTS.md 新版，覆盖入库后生效。备注：backend.instructions.md §8 的旧口径见 T-13 ⑥ |

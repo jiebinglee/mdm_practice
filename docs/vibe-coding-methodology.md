@@ -135,12 +135,16 @@
 | `*.prompt.md` | `.github/prompts/` | 可复用提示词（如"新建业务模块"） |
 | 自定义 agent / hooks | `.github/agents/`、`.github/hooks/` | 需要时再用，初期不必 |
 
-**建议拆分的 4 个 instructions 文件**
+**已落地的 6 个 instructions 文件**（2026-11-29）
 
-1. 后端 Python：`applyTo: ruoyi-fastapi-backend/**/*.py`
-2. 前端 Vue3：`applyTo: ruoyi-fastapi-frontend/vue3/**`
-3. 测试：`backend/tests` 与 `ruoyi-fastapi-test`
-4. SQL 与迁移
+1. [后端 Python](../.github/instructions/backend.instructions.md)：分层、权限、异步事务、VO、UTC 与独立 Worker。
+2. [PC 前端](../.github/instructions/frontend.instructions.md)：只匹配 web 包，页面、请求、组件与样式。
+3. [移动端 uni-app](../.github/instructions/mobile.instructions.md)：独立的平台组件、生命周期、请求与构建约定。
+4. [测试](../.github/instructions/testing.instructions.md)：后端 pytest、两端 Node 与浏览器 E2E，不把 mock／构建当真实环境验收。
+5. [PostgreSQL SQL](../.github/instructions/sql.instructions.md)：完整性与变更安全，D-03 未定前不新增迁移文件，不代替决策。
+6. [脚本](../.github/instructions/scripts.instructions.md)：PowerShell／Python 的退出码、路径、危险操作与生成产物保护。
+
+规范是评审与 AI 行为约束，不是自动质量门禁。Ruff／Prettier／测试按实际配置使用；新增前端 lint、pre-commit 等仍由 T-20 决定，文档建立不代表工具接入完成。
 
 **使用要点**
 
@@ -155,7 +159,7 @@
 mdm_practice/
 ├── AGENTS.md                      # AI 入口，短而硬
 ├── .github/
-│   ├── instructions/              # 按路径生效的规则（4 个）
+│   ├── instructions/              # 按路径生效的规则（6 个）
 │   ├── prompts/                   # 可复用提示词
 │   └── ...（原有 CI）
 ├── openspec/                      # OpenSpec 生成（specs/、changes/）
@@ -239,7 +243,7 @@ mdm_practice/
 - [ ] 按 `ruoyi-fastapi-backend/docs/codemap/README.md` 生成 Pyreverse 结构图并提交
 - [ ] 用 Copilot 提取启动命令，生成 `architecture-map.md` 初稿并审阅（第 9 节）
 - [x] 创建 `AGENTS.md`
-- [ ] 拆出 4 个 `.github/instructions/` 文件
+- [x] 建立 6 个 `.github/instructions/` 文件（后端、PC、移动端、测试、SQL、脚本）；工具门禁、迁移方式和 E2E 验收仍是独立任务
 - [ ] `openspec init`，走完"清理 MySQL"练手流程（第 8 节）
 - [x] 创建 `docs/playbook.md`（踩坑记录随实践持续追加）
 - [ ] 开始正式业务开发
