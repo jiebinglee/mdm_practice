@@ -41,7 +41,7 @@
 | T-23 | 设计**跨模块依赖检查**的方法 | 单模块的图回答不了；D-01 已完成，按“新增代码不得新增反向依赖”检查，区分地图登记的 6 类既有宿主/装配例外；动态导入及冻结区依赖检查方法仍待设计，结论回写 playbook | P2 | 待办（D-01 前置决策已解除） |
 | T-30 | 照地图第 2 分区清单建一个 demo 模块走一遍 | 依赖 D-03（若表结构方式未定，先只走到建表前）；T-28 已完成。走不通的地方就是地图错误，记入 playbook §10。**注意样板 post 的三个问题，别照抄**：①post 没有专用后端测试；②名称和编码的唯一性只在服务层校验，DO 与建表 SQL 没有 UNIQUE 约束；③VO 有 begin_time/end_time，DAO 实际不筛选日期 | P1 | 待办（依赖 D-03） |
 | T-34 | 确认**浏览器 E2E 环境缺独立 Worker** 的影响 | 地图第三部分 R5（静态发现，未运行）：根 docker-compose.pg.yml 有独立 Worker，但 ruoyi-fastapi-test/docker-compose.test.pg.yml 只有前端、Web、PostgreSQL、Redis，prepare_e2e_compose.py 也不新增 Worker；而 test_job_management.py 要等调度同步、执行 success 和日志落库。需要实际在专用测试库上跑一次完整 E2E 来确认，不能据此断言 CI 已失败或已通过。结论若是缺口，补 Worker 或调整用例，属改测试环境，先给方案 | P1 | 待办 |
-| T-36 | 评估 ruoyi db 系列命令与 SQL 台账的关系 | cli/groups/db/ 基于 alembic，与 D-03 的 SQL 增量迁移约定尚未接通。二选一：给 CLI 增加 sql 迁移子命令，或在 AGENTS.md 明确这些命令仅用于诊断、不执行 DDL。属改底座，需先出书面方案。本次只记录，不实施 | P1 | 待办 |
+| T-36 | 评估 ruoyi db 系列命令与 SQL 台账的关系 | cli/groups/db/ 基于 alembic，与 D-03 的 SQL 增量迁移约定尚未接通。二选一：给 CLI 增加 sql 迁移子命令，或在 AGENTS.md 明确这些命令仅用于诊断、不执行 DDL。属改底座，需先出书面方案。范围说明：改造 cli/groups/db/、cli/runtime/db/、cli/guards.py、cli/completion/providers.py、cli/tui/ 共约 945 行 CLI 代码，并涉及 5 个测试文件（含快照/契约测试需重录）。本次只记录，不实施，本任务不执行任何代码改动 | P1 | 待办 |
 
 #### 5. 已完成
 
