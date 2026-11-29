@@ -60,12 +60,14 @@
 ### 编码规范
 - 业务规则写在 service 层；controller 只管入参出参与权限；dao 只管数据访问。
 - 新增接口必须有权限标识和测试。
-- 只写 PostgreSQL 语法。表结构变更方式：【待定：alembic 或 SQL 脚本；倾向 SQL 脚本，尚未评估 alembic】，定下之前不得自行新增迁移文件。
+- 只写 PostgreSQL 语法。表结构变更方式：手写 PostgreSQL 增量脚本，放 ruoyi-fastapi-backend/sql/migrations/，命名与登记规则见该目录 README；每个结构改动必须同时提交脚本并在 sys_schema_migration 登记。不新增 alembic 迁移、不补 alembic/versions/。已有库升级只跑增量脚本，不依赖启动时的 create_all 补列。
 - 编码细则按任务读取 [.github/instructions/](.github/instructions/)：后端 [backend](.github/instructions/backend.instructions.md)、PC [frontend](.github/instructions/frontend.instructions.md)、移动端 [mobile](.github/instructions/mobile.instructions.md)、测试 [testing](.github/instructions/testing.instructions.md)、PostgreSQL [sql](.github/instructions/sql.instructions.md)、脚本 [scripts](.github/instructions/scripts.instructions.md)；不要一次读入全部。规范不代表工具门禁已接入，迁移方式仍待定。
 - 保持与相邻代码一致的风格，不顺手重构无关代码。
 - 不写无意义注释；复杂业务规则需用中文注释写明"为什么"。
 
 ### 禁止
+- 不新增 alembic 迁移文件，不补 alembic/versions/；alembic 脚手架仅为 ruoyi db 系列命令的依赖而保留，不得据此认为本项目使用 alembic。
+- 不修改 sql/migrations/ 下已发布的脚本，只能追加新脚本。
 - 不恢复 MySQL、Vue2、React 相关内容。仓库里的 MySQL 残留（如 *.my 文件、.env.dockermy、sql/ruoyi-fastapi.sql）暂不处理，留待首次使用 OpenSpec 时统一清理；不要顺手清理，也不要新增 MySQL 相关内容。
 - 不引入未讨论的新依赖；确需新增时先说明理由并等待确认。
 - 不为通过测试而修改、跳过或删除测试；测试失败时先说明原因。
