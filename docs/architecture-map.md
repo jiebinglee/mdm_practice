@@ -40,6 +40,8 @@
 
 目录职责：module_admin 按控制器、服务、DAO、实体分层实现账号组织、角色菜单、字典参数、文件及日志等管理能力；分层样板见 [ruoyi-fastapi-backend/module_admin/controller/post_controller.py](../ruoyi-fastapi-backend/module_admin/controller/post_controller.py)、[ruoyi-fastapi-backend/module_admin/service/post_service.py](../ruoyi-fastapi-backend/module_admin/service/post_service.py)、[ruoyi-fastapi-backend/module_admin/dao/post_dao.py](../ruoyi-fastapi-backend/module_admin/dao/post_dao.py)。
 
+二次开发以新增业务功能为重点；现有系统管理能力（以及生成器、插件管理）按可复用的平台底座看待，不因 module_ 目录名判定为新增业务。此定位不改变目录分层或修改权限：系统管理仍“小改可以，大改先确认方案”，底座仍只调用、确需修改先确认方案，见 [AGENTS.md「目录与权限」](../AGENTS.md#目录与权限)。
+
 | 能力 | 可复用入口与边界 | 所在文件 |
 |---|---|---|
 | 后台登录与当前用户 | LoginService.authenticate_user() 复用身份中心凭据校验；create_access_token()、get_current_user() 提供后台令牌与当前用户解析，业务接口优先使用底座依赖项。 | [ruoyi-fastapi-backend/module_admin/service/login_service.py](../ruoyi-fastapi-backend/module_admin/service/login_service.py) |
@@ -117,12 +119,27 @@
 
 ### 边界差异与待确认事项
 
-以下事实已由源码确认；待确认的是规范口径及后续处理，本次仅记录，不修改底座、业务规则或数据库兼容实现。
+以下事实已由源码确认；D1 的规范口径已于 2026-11-29 按 D-01 决策确定，D2 后续处理仍待确认。本次仅更新规范及登记，不修改底座、业务规则或数据库兼容实现。
 
-| 编号 | 已确认的事实与证据 | 待确认决策 |
+| 编号 | 已确认的事实与证据 | 决策与后续处理 |
 |---|---|---|
-| D1【待确认】 | [AGENTS.md「目录与权限」](../AGENTS.md#目录与权限) 要求底座不反向依赖业务，但认证依赖调用管理登录服务、身份中心导入管理用户模型、调度核心导入管理 DAO、工具导入生成器 VO、插件宿主服务调用管理服务、CLI 网关延迟导入生成器服务；分别见 [ruoyi-fastapi-backend/common/aspect/pre_auth.py](../ruoyi-fastapi-backend/common/aspect/pre_auth.py#L12-L13)、[ruoyi-fastapi-backend/module_identity/service/identity_service.py](../ruoyi-fastapi-backend/module_identity/service/identity_service.py#L15-L18)、[ruoyi-fastapi-backend/config/scheduler/synchronization.py](../ruoyi-fastapi-backend/config/scheduler/synchronization.py#L7-L8)、[ruoyi-fastapi-backend/utils/gen_util.py](../ruoyi-fastapi-backend/utils/gen_util.py#L5)、[ruoyi-fastapi-backend/plugins/core/runtime/host_services.py](../ruoyi-fastapi-backend/plugins/core/runtime/host_services.py)、[ruoyi-fastapi-backend/cli/runtime/gen/gateway.py](../ruoyi-fastapi-backend/cli/runtime/gen/gateway.py)。 | 哪些属于允许的宿主/装配依赖例外，哪些应另行重划边界；不能据当前目录名宣称已满足单向依赖。 |
+| D1【已确认，D-01】 | 既有认证、身份中心、调度、生成器工具、插件宿主及 CLI 网关依赖管理／生成器能力；六类源码证据及边界见下方例外清单。 | 已定：登记为“已知宿主/装配依赖例外”，保留现状、不逐个重划边界；规则改为“**新增代码**不得新增反向依赖”。不据此宣称全库已满足单向依赖，也不将例外作为新业务的接入样板。 |
 | D2【待确认】 | [AGENTS.md「项目概述」](../AGENTS.md#项目概述) 规定仅 PostgreSQL；源码仍有 MySQL 驱动适配、生成器元数据适配及插件数据库兼容声明，分别见 [ruoyi-fastapi-backend/config/database.py](../ruoyi-fastapi-backend/config/database.py#L156-L177)、[ruoyi-fastapi-backend/module_generator/dao/gen_dao.py](../ruoyi-fastapi-backend/module_generator/dao/gen_dao.py#L39-L128)、[ruoyi-fastapi-backend/plugins/core/manifest/schema.py](../ruoyi-fastapi-backend/plugins/core/manifest/schema.py#L478-L489)。 | 是否清理旧兼容分支，或明确“仅 PostgreSQL”是本项目使用范围；本文件不据兼容代码将 MySQL 列为项目支持目标。 |
+
+#### 已知宿主/装配依赖例外（D-01）
+
+本清单登记原 D1 已识别的 **6 类既有依赖**，不是全库只有 6 条 import 的审计结论。现有系统管理能力作为平台底座复用，允许以下关系保留，不要求为此迁移目录或重构历史实现。
+
+| 编号 | 已知依赖及源码证据 | 保留理由与范围 |
+|---|---|---|
+| E-01 | 认证依赖 → 管理当前用户 VO、登录服务：[ruoyi-fastapi-backend/common/aspect/pre_auth.py](../ruoyi-fastapi-backend/common/aspect/pre_auth.py#L12-L13) | 共享登录与当前用户解析，不另建认证体系。 |
+| E-02 | 身份中心 → 管理登录 DAO、部门／用户 DO、登录 VO：[ruoyi-fastapi-backend/module_identity/service/identity_service.py](../ruoyi-fastapi-backend/module_identity/service/identity_service.py#L15-L18) | 复用既有本地账号与凭据数据，不另建用户体系。 |
+| E-03 | 调度核心 → 管理任务及运行时 DAO：[ruoyi-fastapi-backend/config/scheduler/synchronization.py](../ruoyi-fastapi-backend/config/scheduler/synchronization.py#L7-L8) | 独立 Worker 读取既有任务配置与持久化运行状态，不将新业务规则放进调度核心。 |
+| E-04 | 生成器工具 → 生成器表／字段 VO：[ruoyi-fastapi-backend/utils/gen_util.py](../ruoyi-fastapi-backend/utils/gen_util.py#L5) | 虽位于 utils，仍属于生成器领域内部能力，不作为新增通用工具反向导入业务 VO 的样板。 |
+| E-05 | 插件宿主 → 管理用户／字典服务：[ruoyi-fastapi-backend/plugins/core/runtime/host_services.py](../ruoyi-fastapi-backend/plugins/core/runtime/host_services.py#L69)、[ruoyi-fastapi-backend/plugins/core/runtime/host_services.py](../ruoyi-fastapi-backend/plugins/core/runtime/host_services.py#L96) | 经既有版本化宿主契约提供用户资料与字典，不开放任意业务服务调用。 |
+| E-06 | CLI 网关 → 管理用户 VO、生成器 VO 与服务：[ruoyi-fastapi-backend/cli/runtime/gen/gateway.py](../ruoyi-fastapi-backend/cli/runtime/gen/gateway.py#L83-L110) | 延迟装配 CLI 代码生成所需领域能力，仅供命令运行时编排。 |
+
+**新增代码**不得新增底座反向依赖业务模块的关系，修改已有文件时新增的依赖也受约束。例外只覆盖已登记的既有关系，不授权复制或扩大；确需新增例外先按 [AGENTS.md](../AGENTS.md#何时走-openspec) 给书面方案并获确认。新业务通过既有公开服务、自动注册入口或扩展契约接入，优先把业务实现留在业务模块。跨模块检查方法仍由 backlog T-23 单独确定，不因本次登记而宣称已接入自动门禁。
 
 ## 新增一个标准业务模块的步骤清单
 

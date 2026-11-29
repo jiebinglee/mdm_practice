@@ -12,7 +12,6 @@
 
 | ID | 待决事项 | 选项与建议 | 拍板后要改的文件 | 优先级 | 状态 |
 |---|---|---|---|---|---|
-| D-01 | **底座反向依赖业务**的规则口径。architecture-map D1 已确认现有代码里有 6 处这类依赖（认证依赖→管理登录服务、身份中心→管理用户模型、调度→管理 DAO、工具→生成器 VO、插件宿主→管理服务、CLI 网关→生成器服务） | 建议：把这 6 处登记为"已知宿主/装配依赖例外"，规则改为"**新增代码**不得新增反向依赖"。另一选项是逐个重划边界，成本高，不建议 | AGENTS.md 的"底座不得反向依赖业务模块"一行；architecture-map D1；playbook §1.2.3 的"待另行讨论"和 §9 末项 | P0 | 待办 |
 | D-02 | **MySQL 清理范围**。除 .my 文件外，源码里还有 MySQL 驱动适配（config/database.py）、生成器元数据适配（module_generator/dao/gen_dao.py）、插件数据库兼容声明（plugins/core/manifest/schema.py）；architecture-map D2 | 建议分两批：①文件、CI、脚本；②代码兼容分支。第②批动底座，必须走 OpenSpec。**已定**：MySQL 残留不提前清理，作为首次使用 OpenSpec 的练手任务（见 T-21）；清理前 AGENTS.md 已写明 AI 不要顺手清理 | OpenSpec 变更 remove-mysql-support 的 proposal 范围；architecture-map D2；方法论 §7 #1 和 §8 的验收标准；backend.instructions.md §3 | P0 | 待办（已定：不单独清理，留到首次 OpenSpec 练手 T-21 时处理；范围仍待定） |
 | D-03 | **表结构变更方式**：alembic 还是 SQL 脚本（alembic 目录下目前没有 versions/） | 方法论倾向 alembic，前提是先建基线迁移；**你的倾向**：SQL 脚本更直接，alembic 还没研究、担心太复杂。目前只看到 alembic 目录下有 env.py、README、script.py.mako，没有 versions/。选定前 AGENTS.md 禁止新增迁移文件。**补充（来自地图第 2 分区）**：sql/ruoyi-fastapi-pg.sql 是含 drop table 的完整初始化脚本，不能当升级脚本重跑；Web 启动时靠 Base.metadata.create_all 建表。若选 SQL 脚本，还需另定增量脚本的约定（放哪、怎么命名、怎么执行）。**补充（来自地图第三部分 R2）**：Worker 文档要求启动前完成初始化/迁移，cli_usage.md §4.3 有 revision/upgrade 示例，但项目没有迁移基线；已有库的升级交付步骤也要在这次一并定下 | AGENTS.md 两处【待定】；backend.instructions.md §3 最后一条（目前要求同步提供建表/改表 SQL）；方法论 §7 #2 | P0 | 待办 |
 | D-04 | **冻结区范围**：**已定**：plugins/ai 归业务区，vue3/mobile 归工作区，不冻结。**仍待定**：Rust 原生插件、cli/tui、OIDC 身份中心，业务用不用 | 不用的先冻结，稳定后再考虑删除（直接删可能牵连测试和 CI） | AGENTS.md 冻结区【待定】；方法论 §7 #3 | P0 | 待办 |
@@ -39,7 +38,7 @@
 | T-20 | 配好 ruff / 前端 lint / pre-commit，确认现有代码能通过 | 方法论 §12；AGENTS.md 要求任务结束前必须跑检查。**据 T-02**：PC 与移动端 package.json 均没有 lint 脚本，是否新增在这里决定；后端 `ruff check .` 的基线结果尚未记录 | P1 | 待办 |
 | T-21 | openspec init，用"清理 MySQL"走完第一次完整流程 | 依赖 D-02、T-01（T-01 已完成）；方法论 §8。目前仓库里还没有 openspec/ 目录，尚未启用；MySQL 残留（\*.my 文件、.env.dockermy、sql/ruoyi-fastapi.sql 等）留到这次练手时清理。init 后先看 git diff，确认没有改动 AGENTS.md | P1 | 待办 |
 | T-22 | 把练手流程中的摩擦点写入 playbook 第 10 节 | 指令是否生效、tasks 粒度、提交习惯 | P1 | 待办 |
-| T-23 | 设计**跨模块依赖检查**的方法 | 单模块的图回答不了；D-01 拍板后再做，结论回写 playbook | P2 | 待办（依赖 D-01） |
+| T-23 | 设计**跨模块依赖检查**的方法 | 单模块的图回答不了；D-01 已完成，按“新增代码不得新增反向依赖”检查，区分地图登记的 6 类既有宿主/装配例外；动态导入及冻结区依赖检查方法仍待设计，结论回写 playbook | P2 | 待办（D-01 前置决策已解除） |
 | T-30 | 照地图第 2 分区清单建一个 demo 模块走一遍 | 依赖 D-03（若表结构方式未定，先只走到建表前）；T-28 已完成。走不通的地方就是地图错误，记入 playbook §10。**注意样板 post 的三个问题，别照抄**：①post 没有专用后端测试；②名称和编码的唯一性只在服务层校验，DO 与建表 SQL 没有 UNIQUE 约束；③VO 有 begin_time/end_time，DAO 实际不筛选日期 | P1 | 待办（依赖 D-03） |
 | T-34 | 确认**浏览器 E2E 环境缺独立 Worker** 的影响 | 地图第三部分 R5（静态发现，未运行）：根 docker-compose.pg.yml 有独立 Worker，但 ruoyi-fastapi-test/docker-compose.test.pg.yml 只有前端、Web、PostgreSQL、Redis，prepare_e2e_compose.py 也不新增 Worker；而 test_job_management.py 要等调度同步、执行 success 和日志落库。需要实际在专用测试库上跑一次完整 E2E 来确认，不能据此断言 CI 已失败或已通过。结论若是缺口，补 Worker 或调整用例，属改测试环境，先给方案 | P1 | 待办 |
 
@@ -47,6 +46,7 @@
 
 | ID | 事项 | 验证说明 |
 |---|---|---|
+| D-01 | 底座反向依赖规则按建议确定，登记已知宿主/装配依赖例外 | 2026-11-29 用户确认以开源底座上的新增业务开发为重点，现有系统管理能力作为可复用的平台底座，原修改权限不变；核对原 D1 的 6 类源码依赖并在 architecture-map 登记 E-01～E-06，允许保留、不重构历史代码、不授权复制或扩大。AGENTS.md 与 backend.instructions.md 改为“**新增代码**不得新增反向依赖”（包括修改已有文件时新增的依赖），playbook §1.2.3／§9 同步，T-23 前置决策已解除但检查方法仍待办。相对链接目标、行号范围、代码围栏、指令元数据、6 类例外数量、编辑器诊断及 git diff --check 均通过；仅改文档与指令，不改源码或图产物，未运行后端 Ruff／pytest、前端 format:check／test／build:prod 或 E2E，不代表全库单向依赖或自动门禁已通过。 |
 | T-13 | 后端编码规范与 AGENTS.md 对齐 | 2026-11-29 核对 AGENTS、架构地图、pyproject、Ruff 和现有源码入口后修正六处：仅 PostgreSQL（不清理历史残留）、新业务 module_<业务名>、真实岗位样板、最低 Python 3.10、D-03 未定前不新增迁移文件、CLI Web／独立 Worker 启动；另补类型、UTC、事务、并发唯一性和协议端点边界。相对链接、元数据、围栏与差异空白检查通过；仅改文档，未运行后端 Ruff／pytest、前端检查／构建或 E2E。不代表 D-01／D-02／D-03 已拍板。 |
 | T-24 | 补齐编码规范并确定移动端独立规范 | 2026-11-29 更新 PC 规范并收窄到 web 包，补 mobile、testing、sql、scripts，与 backend 共 6 份；移动端沿用 uni-app 自身组件、生命周期、请求和 Pinia，不套 PC Element Plus／动态路由规则。AGENTS 按需索引与方法论数量／清单已同步。六份元数据、围栏、相对链接与新旧文件空白检查通过；仅文档验证，未运行业务测试／构建，未在新会话验证自动附加。工具门禁 T-20、迁移决策 D-03、E2E 命令 T-29 和环境 T-34 仍独立待办。 |
 | T-35 | 精简地图第三部分并约束 runtime 提示词 | 2026-11-29 在现有初步精简上继续压缩：配置字段改为源码引用与接入注意事项，日常检查统一引用 AGENTS.md，删除包脚本展开与重复的本机命令，保留 CI 差异、E2E 安全前提和来源。第三部分从本次 HEAD 的 294 行减至 191 行，字符量减少约 16.6%；前两部分、版本表与 R1–R5 逐字比较不变，无本机绝对路径、平台脚本整表或种子 INSERT。runtime 提示词已要求相对工作目录、只列必要检查／测试／构建调用、不重复 AGENTS 日常命令，并保留已有验证记录。相对链接目标、代码围栏、编辑器诊断与 git diff --check 均通过；仅改文档和提示词，未运行后端 ruff／pytest、前端 format:check／test／build:prod 或浏览器 E2E。未运行涉及其他任务的 apply_docs_edits.py，未改源码或图产物。 |
