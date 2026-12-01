@@ -19,7 +19,7 @@
 
 ### 命令
 
-工作目录均相对仓库根目录。以下命令已在本机实际运行通过（浏览器 E2E 除外）。
+工作目录均相对仓库根目录。浏览器测试的本机验证范围见下方。
 - 后端 Python 命令需先激活虚拟环境（在 ruoyi-fastapi-backend 下）。
 - 本机 pnpm / node 不在系统 PATH 时，每个新打开的 PowerShell 先设置一次 PATH，具体命令见 docs/playbook.md §5.1；找不到 pnpm 命令时先检查这一步。
 - Web 启动（在 ruoyi-fastapi-backend 下）：`ruoyi app run --env=dev`
@@ -32,7 +32,10 @@
   - 合并前跑 CI 常规集合：`python -m pytest tests -q -m 'not browser and not native and not integration' --strict-markers`
 - PC 端前端检查（在 ruoyi-fastapi-frontend/vue3/web 下）：`pnpm run format:check`、`pnpm run test`、`pnpm run build:prod`。没有 lint 脚本。
 - 移动端前端检查（在 ruoyi-fastapi-frontend/vue3/mobile 下）：`pnpm run format:check`、`pnpm run test`。没有 lint 脚本。
-- 浏览器 E2E 需要专用测试库、Redis 和独立 Worker，不要在开发库上运行；步骤与已知缺口见 docs/architecture-map.md 第三部分，尚未在本机验证。
+- Windows 原生岗位 E2E（在 `ruoyi-fastapi-test` 下，使用隔离检出的虚拟环境）：
+  - 只收集：`python -m pytest --collect-only -q -m e2e system\test_post_management.py::test_post_management_page`，已确认收集 1 项。
+  - 真实运行：`python -m pytest -m e2e -v system\test_post_management.py::test_post_management_page`，已在 Windows 隔离环境通过 1 项。先按 [测试 README 的 Windows 原生流程](ruoyi-fastapi-test/README.md#windows-原生-e2e无需-docker) 核对专用 PostgreSQL、独立 Redis、文件存储和启动配置，并保存 JUnit、执行报告门禁。
+  - 岗位通过不等于完整 E2E 通过。完整集合还须验证独立 Worker 的调度和执行结果，见 [架构地图 R5](docs/architecture-map.md#本节待确认事项)。
 - 不确定命令时先查 docs/ 或 package.json，不要凭记忆编造。
 
 ### 目录与权限

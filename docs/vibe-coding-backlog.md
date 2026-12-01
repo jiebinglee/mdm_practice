@@ -19,8 +19,6 @@
 
 | ID | 任务 | 依据与说明 | 涉及文件 | 完成标准 | 优先级 | 状态 |
 |---|---|---|---|---|---|---|
-| T-05 | 补地图第 1、2 分区**可能遗漏的可复用能力** | 对照目录树的推断，需对照源码确认：后端 utils 里的 jwt_util、pwd_util、upload_util、file_util、cron_util、string_util、common_util、message_util；前端 src/plugins（modal、download、tab、cache）与 FileUpload、ImageUpload、Editor、ExcelImportDialog、TreePanel、Crontab、RightToolbar 等组件；管理服务 captcha、notice、online、cache、server、transport_crypto | architecture-map 第 1、2 分区 | 确认存在的已补入；不存在的不写 | P1 | 待办 |
-| T-29 | 补**后端 pytest 与 E2E 的精确命令**并填入 AGENTS.md | 地图第 2 分区最后一步的【待确认】：AGENTS.md 只写了测试范围，ruoyi-fastapi-backend/pyproject.toml 里没有测试命令入口。**进展**：改动模块 pytest（`python -m pytest <路径> -q`、`ruoyi dev test <路径> -q`，用户均验证通过）和 CI 常规集合已填入 AGENTS.md「命令」。**剩余**：①岗位 E2E 的精确命令——README 和 ci-e2e.yml 只有完整 `-m e2e` 命令，没有岗位专用命令（地图第三部分 R4）；AGENTS.md 目前只指向地图，未在本机验证；②地图第 2 分区最后一步的两处【待确认】待处理：前端 lint 已确认"无"可去掉，pytest/E2E 改为指向第三部分 R3、R4 | AGENTS.md；architecture-map 第二部分（去掉对应【待确认】） | 岗位 E2E 命令已确认或已决定只写完整命令；地图第 2 分区对应【待确认】已处理 | P0 | 进行中（地图第 2 分区两处【待确认】已由补丁脚本处理，待运行并核对 git diff；岗位 E2E 命令仍待定） |
 
 #### 3. 文档修整
 
@@ -43,6 +41,8 @@
 
 | ID | 事项 | 验证说明 |
 |---|---|---|
+| T-05 | 补地图第 1、2 分区**可能遗漏的可复用能力** | 2026-12-01 完成，逐项对照源码。已补入 [architecture-map](architecture-map.md) 第 1 分区：jwt_util、pwd_util、upload_util、file_util、cron_util、string_util、common_util、传输加密（util 与中间件）、前端 `src/plugins`（$modal、$tab、$cache、$download、$auth）及 FileUpload、ImageUpload、ImagePreview、Editor、RightToolbar、ExcelImportDialog、TreePanel、Crontab、JsonEditor；第 2 分区：captcha、notice、online、cache、server、transport_crypto 服务。未写入：message_util 仅 `message_service()` 把短信验证码写日志，是占位实现，需要真实短信时另行设计。仅改文档，未运行测试；地图版本表的提交号未更新（工作区有未提交改动）。 |
+| T-29 | 补**后端 pytest 与 E2E 的精确命令**并填入 AGENTS.md | 2026-12-01 完成。保留已有日常 pytest、CLI 测试和 CI 常规集合；在 [AGENTS.md](../AGENTS.md#命令)和[测试 README](../ruoyi-fastapi-test/README.md#windows-原生-e2e无需-docker)补齐精确岗位节点、Windows 原生复跑步骤与报告路径，[架构地图](architecture-map.md#本节待确认事项)同步第二部分和 R3、R4。源码 `2e232dc` 的 Windows 隔离 worktree 实测岗位收集 1 项、harness 58 通过；首次真实岗位运行因加密响应不符合明文断言而失败，沿用现有 E2E 专用传输设置复跑后 1 通过、0 失败、0 跳过，JUnit 门禁通过且无残留岗位测试记录。完整 E2E 和 Worker 任务闭环保留在 T-34。 |
 | T-18 | 确认 .env.\* 是否含真实密钥 | 2026-11-30 按本机开发／演示范围完成收尾。原审计与配置隔离已实施：后端四份原配置取消跟踪、保留无密钥模板及 Git／Docker 排除规则，Web／Worker 同源注入、测试配置独立；原相关 pytest 68 项通过。已核对 T-20 修复记录，并再次运行全 CI Python 范围 Ruff lint／format，全部通过（975 个文件格式无需修改）；本次模板隔离 23 项、CI 契约 29 项，共 52 项通过，Git 跟踪／忽略状态符合预期。用户明确公司电脑权限不允许，本项目暂不采用 Docker，真实 Compose／镜像／容器验收不纳入当前范围，未执行且不记为通过；保留既有文件及 CI，不在本任务删除或改造。未读取／修改本机密钥、轮换旧密钥或重写历史，不代表真实部署安全验收或其他 E2E 环境任务完成；详见 [环境配置与密钥安全](../ruoyi-fastapi-backend/docs/environment-secrets.md)。 |
 | T-20 | 轻量 Ruff／Prettier／pre-commit 门禁与基线修复 | 2026-11-30 按用户确认的轻量方案完成：pre-commit 4.7.0 复用 Ruff 0.17.1／两端 Prettier 3.9.10，只检查暂存文件；前端语义 lint 明确暂缓，不新增 ESLint。修复原 Ruff lint 25 项／格式 11 文件问题及经追加批准的两处租约实现契约，未降低测试预期或全局关闭规则。全 CI Python 范围 Ruff lint／format、四项 pre-commit、Node 执行器 8 项、CI pytest 83 项、后端相关回归 795 项、两端 format:check／test、PC build:prod 均通过。前几次启动因 Redis 超时失败；用户重启 Redis 后 PING 成功，Web 三个接口 HTTP 200，Worker 初始任务加载成功、健康状态 leader、租约／健康 TTL 均53秒且 owner 一致，两进程保留运行。AI 插件依赖缺失、未启用，不代表插件可用；未跑全后端集合／E2E／远程 CI，未手动提交任务或改连接配置。完整范围与复用能力见 [playbook §5.2](playbook.md#52-轻量提交门禁t-20)。 |
 | D-01 | 底座反向依赖规则按建议确定，登记已知宿主/装配依赖例外 | 2026-11-29 用户确认以开源底座上的新增业务开发为重点，现有系统管理能力作为可复用的平台底座，原修改权限不变；核对原 D1 的 6 类源码依赖并在 architecture-map 登记 E-01～E-06，允许保留、不重构历史代码、不授权复制或扩大。AGENTS.md 与 backend.instructions.md 改为“**新增代码**不得新增反向依赖”（包括修改已有文件时新增的依赖），playbook §1.2.3／§9 同步，T-23 前置决策已解除但检查方法仍待办。相对链接目标、行号范围、代码围栏、指令元数据、6 类例外数量、编辑器诊断及 git diff --check 均通过；仅改文档与指令，不改源码或图产物，未运行后端 Ruff／pytest、前端 format:check／test／build:prod 或 E2E，不代表全库单向依赖或自动门禁已通过。 |

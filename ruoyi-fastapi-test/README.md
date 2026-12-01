@@ -73,56 +73,102 @@ python -m playwright install chromium
 
 ## 使用方法
 
-### 方式一：本机直接启动前后端（无需 Docker）
+### Windows 原生 E2E（无需 Docker）
 
-准备专用 MySQL 或 PostgreSQL 测试数据库和 Redis，分别用后端 `sql/ruoyi-fastapi.sql` 或 `sql/ruoyi-fastapi-pg.sql` 初始化数据。将后端 `.env.dev` 复制为本机 `.env.e2e`，替换其中的 `DB_SOURCES`、`REDIS_HOST`、`REDIS_PORT`、`REDIS_DATABASE`，指向这些专用服务，再用 `--env=e2e` 启动。浏览器测试会执行真实新增、修改、停用、删除和缓存操作；不要让测试配置连接开发或业务数据库。
+#### 准备隔离环境
 
-#### 启动前端
+- 使用独立 Git worktree，固定到待测提交并核对两边的 `git rev-parse HEAD`，不要复制开发环境的本地覆盖文件。Web 和 Worker 均从隔离检出的后端目录启动，让相对 `vf_admin`、日志与开发文件分开。Vite 代理固定指向 `127.0.0.1:9099`，启动前确认 `9099` 和 `8083` 无冲突；如需停开发服务，先确认并安排分时运行。
+- 准备专用 PostgreSQL 测试库和非特权账号。可以使用同一个 PostgreSQL 服务，但要核实测试账号对实际开发库没有 `CONNECT` 权限，包括经 `PUBLIC` 获得的权限；隔离不成立时改用独立 PostgreSQL 实例。只在已确认的**空测试库**运行含 `DROP TABLE` 的[基线](../ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql)，再按[增量迁移约定](../ruoyi-fastapi-backend/sql/migrations/README.md)执行并核对台账；已有库不得重跑基线。仅在测试库用 [disable_captcha.sql](disable_captcha.sql) 将验证码设为 `false`；Web 启动后验证从测试缓存读到的实际状态。
+- 使用独立 Redis／Memurai **实例与端口**、独立数据文件和日志，不以开发实例的另一个逻辑库代替。Memurai 多实例须符合本机许可。不要对开发缓存执行清理；测试也只用自己的实例。
+- 在隔离后端目录准备 Git 忽略的 `.env.e2e`／`.env.e2e.local`。`--env=e2e` 负责选文件，应用仍使用 `APP_ENV=dev`；优先级为**外部环境变量 > `.env.e2e.local` > `.env.e2e`**。启动前核对实际加载值，避免继承开发覆盖。Web 和 Worker 使用相同的 E2E `DB_SOURCES`、`REDIS_*`、独立 `SCHEDULER_KEY_PREFIX` 和专用 `JWT_SECRET_KEY`。
+- Web 配置为 `APP_HOST=127.0.0.1`、`APP_PORT=9099`、`APP_ROOT_PATH=/dev-api`、`APP_RELOAD=false`、`APP_WORKERS=1`、`APP_DISABLE_SWAGGER=false`、`RUOYI_PLUGIN_FRONTEND_FRAMEWORK=vue3`。本次岗位验收沿用 [E2E Compose 的传输设置](docker-compose.test.pg.yml)：**`TRANSPORT_CRYPTO_ENABLED=false`、`TRANSPORT_CRYPTO_MODE=off`，仅限隔离 E2E**。页面对象直接断言浏览器收到的明文业务码，启用传输加密不属于本次岗位验收的配置。
+- 凭据只在本机受保护的配置中设置，不放进仓库或报告。若用本机密码文件，Windows 上 `pgpass.conf` 保存为无 BOM 的 UTF-8，只配置 E2E 目标；本次使用 `db_ssl_mode=require`，已实测两个 PostgreSQL 驱动在 `db_password` 为空时均可使用该密码文件登录。没有专用凭据时不要改用开发账号。
 
-```bash
-# 以下各步骤均从仓库根目录进入目标工程
-cd ruoyi-fastapi-frontend/vue3/web
-pnpm install
-pnpm run dev --host 127.0.0.1 --port 8083
-```
+#### 安装依赖、验证收集与 harness
 
-设置 `BROWSER=none`，避免开发服务自动打开浏览器。前端开发代理默认连接 `http://127.0.0.1:9099`；更改后端端口时也要调整对应工程的代理目标。
-
-#### 启动后端
-
-```bash
-cd ruoyi-fastapi-backend
-pip install -r requirements.txt
-python app.py --env=e2e
-```
-
-启动前设置 `RUOYI_PLUGIN_FRONTEND_FRAMEWORK=vue3`，与待测 Web 工程一致。手动启动服务时，需要在专用测试数据库中将 `sys.account.captchaEnabled` 配置设为 `false` 并刷新配置缓存；Docker 测试配置会挂载 `disable_captcha.sql` 自动处理。不要对正在使用的业务环境运行这些会写入数据的 E2E。
-
-#### 运行测试
-
-```bash
-cd ruoyi-fastapi-test
-pip install -r requirements.txt
-TEST_FRONTEND_URL=http://127.0.0.1:8083 TEST_BACKEND_URL=http://127.0.0.1:9099 TEST_SWAGGER_DISABLED=false \
-  FRONTEND_FRAMEWORK=vue3 E2E_OUTPUT_DIR=target/e2e/vue3/browser \
-  python -m pytest -m e2e -v --durations=20 --junitxml=target/e2e/vue3/junit.xml
-python ../.github/scripts/check_test_report.py target/e2e/vue3/junit.xml
-```
-
-Windows PowerShell 等价示例：
+在**隔离 worktree 根目录**执行。岗位和 harness 不需要额外安装 AI 插件依赖；岗位验收使用 `APP_DEFAULT_ENABLED_PLUGINS=''`，不自动启用 AI 插件。
 
 ```powershell
-cd ruoyi-fastapi-test
+Set-Location .\ruoyi-fastapi-backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-pg.txt -r ..\ruoyi-fastapi-test\requirements.txt
+python -m pip check
+Set-Location ..\ruoyi-fastapi-test
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Get-Location).Path 'target\e2e\playwright-browsers'
+python -m playwright install chromium
+$postNode = 'system\test_post_management.py::test_post_management_page'
+python -m pytest --collect-only -q -m e2e $postNode
+if ($LASTEXITCODE -ne 0) { throw '岗位 E2E 收集失败' }
+python -m pytest -m harness -q --junitxml=target\e2e\harness.xml
+if ($LASTEXITCODE -ne 0) { throw '浏览器 harness 失败' }
+python ..\.github\scripts\check_test_report.py target\e2e\harness.xml
+if ($LASTEXITCODE -ne 0) { throw 'harness JUnit 门禁失败' }
+```
+
+岗位收集应恰好为 1 项。`harness` 不需要应用服务，但会启动 Chromium；收集成功和 harness 通过都不等于真实岗位测试通过。任一步返回非零时，先诊断再继续。
+
+#### 启动并核对测试服务
+
+在隔离检出的后端目录，分别在两个已激活该虚拟环境的终端执行：
+
+```powershell
+# 终端一：Web
+ruoyi app run --env=e2e
+# 终端二：独立 Worker；完整集合必需
+ruoyi job worker --env=e2e
+```
+
+在隔离检出的 PC 前端目录启动 Vite：
+
+```powershell
+pnpm install --frozen-lockfile
+$env:BROWSER = 'none'
+pnpm run dev --host 127.0.0.1 --port 8083 --strictPort
+```
+
+核对 `9099` 与 `8083` 的监听进程确实属于本轮测试，Web OpenAPI、Vite 页面及代理均可用。经 `http://127.0.0.1:8083/dev-api/captchaImage` 应收到 `captchaEnabled=false`；代理下的 `/dev-api/transport/crypto/frontend-config` 应返回 `data.transportCryptoEnabled=false`。Worker 就绪以专用 Redis 中调度命名空间的 `health` 为 `leader`、PID 与 `leader:lock` 的所有者匹配本轮 Worker，以及日志确认初次数据库同步成功为准。Web 可访问或 Worker 进程存在都不能代替就绪。
+
+#### 运行岗位真实 E2E
+
+在隔离检出的 `ruoyi-fastapi-test` 目录，用同一虚拟环境运行：
+
+```powershell
 $env:TEST_FRONTEND_URL = 'http://127.0.0.1:8083'
 $env:TEST_BACKEND_URL = 'http://127.0.0.1:9099'
 $env:FRONTEND_FRAMEWORK = 'vue3'
 $env:TEST_SWAGGER_DISABLED = 'false'
-$env:E2E_OUTPUT_DIR = 'target/e2e/vue3/browser'
-python -m pytest -m e2e -v --durations=20 --junitxml=target/e2e/vue3/junit.xml
-python ../.github/scripts/check_test_report.py target/e2e/vue3/junit.xml
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Get-Location).Path 'target\e2e\playwright-browsers'
+$run = Join-Path 'target\e2e' ('post-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+$env:E2E_OUTPUT_DIR = Join-Path $run 'browser'
+$report = Join-Path $run 'junit.xml'
+python -m pytest -m e2e -v 'system\test_post_management.py::test_post_management_page' "--junitxml=$report"
+$pytestExit = $LASTEXITCODE
+if (-not (Test-Path -LiteralPath $report)) { throw "pytest 退出码 $pytestExit，未生成 JUnit" }
+python ..\.github\scripts\check_test_report.py $report
+if ($pytestExit -ne 0 -or $LASTEXITCODE -ne 0) { throw '岗位 E2E 或 JUnit 门禁失败' }
 ```
 
-`TEST_SWAGGER_DISABLED` 必须与后端 `APP_DISABLE_SWAGGER` 一致：开发配置默认 `false`，Docker 测试配置默认 `true`。`FRONTEND_FRAMEWORK` 仅支持 `vue3`，后端插件框架配置也保持 `vue3`；前端 URL 和输出目录应与实际测试环境一致。共用测试数据库或 Redis 的多轮测试应顺序执行，避免缓存、强退和日志操作互相干扰。仅快速定位登录问题时可额外使用 `-m 'e2e and smoke'`，这不代表完整 E2E 验收。
+`TEST_SWAGGER_DISABLED` 必须与后端 `APP_DISABLE_SWAGGER` 一致；`FRONTEND_FRAMEWORK` 及可选的 `TEST_FRONTEND_FRAMEWORK` 只接受 `vue3`。报告门禁不允许失败、跳过或零执行。岗位闭环应为 1 通过、0 失败、0 跳过；失败保留 JUnit、截图、trace 和控制台诊断（如已创建浏览器上下文），均留在被 Git 忽略的 `target` 目录。结束后只停止本轮新启动的测试进程，保留诊断。
+
+#### 完整集合（Windows 本机尚未验收）
+
+岗位通过后，另行确认完整范围、独立 Worker 就绪及资源充足，再在同样的隔离环境**串行**运行；沿用上述测试终端配置，改用独立报告目录：
+
+```powershell
+$run = Join-Path 'target\e2e' ('full-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+$env:E2E_OUTPUT_DIR = Join-Path $run 'browser'
+$report = Join-Path $run 'junit.xml'
+python -m pytest -m e2e -v --durations=20 "--junitxml=$report"
+$pytestExit = $LASTEXITCODE
+if (-not (Test-Path -LiteralPath $report)) { throw "pytest 退出码 $pytestExit，未生成 JUnit" }
+python ..\.github\scripts\check_test_report.py $report
+if ($pytestExit -ne 0 -or $LASTEXITCODE -ne 0) { throw '完整 E2E 或 JUnit 门禁失败' }
+```
+
+完整集合含缓存、强退、文件和任务等真实副作用，还要用任务用例验证配置 `applied`、执行 `success` 与日志落库。`-m 'e2e and smoke'` 仅用于快速定位，不代替完整验收。
+
+**本机验证记录（2026-12-01，源码 `2e232dc`）：** Windows 原生岗位收集 1 项；harness 58 通过、0 失败、0 跳过，JUnit 为 `target/e2e/harness.xml`。首次岗位运行收到加密响应、未通过明文业务码断言，诊断位于 `target/e2e/post`。按上述测试专用传输设置复跑后，岗位真实 E2E 1 通过、0 失败、0 跳过，报告门禁通过，数据库无残留岗位测试记录，复跑报告为 `target/e2e/post-ci-profile/junit.xml`。这些路径相对于隔离检出的测试目录。完整集合、Worker 任务执行和日志落库、Compose／CI 均未在本次验收中运行。
 
 ### 方式二：使用Docker
 
