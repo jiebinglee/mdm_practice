@@ -35,7 +35,7 @@
 - Windows 原生岗位 E2E（在 `ruoyi-fastapi-test` 下，使用隔离检出的虚拟环境）：
   - 只收集：`python -m pytest --collect-only -q -m e2e system\test_post_management.py::test_post_management_page`，已确认收集 1 项。
   - 真实运行：`python -m pytest -m e2e -v system\test_post_management.py::test_post_management_page`，已在 Windows 隔离环境通过 1 项。先按 [测试 README 的 Windows 原生流程](ruoyi-fastapi-test/README.md#windows-原生-e2e无需-docker) 核对专用 PostgreSQL、独立 Redis、文件存储和启动配置，并保存 JUnit、执行报告门禁。
-  - 岗位通过不等于完整 E2E 通过。完整集合还须验证独立 Worker 的调度和执行结果，见 [架构地图 R5](docs/architecture-map.md#本节待确认事项)。
+  - 岗位通过不等于完整 E2E 通过。完整集合还须验证独立 Worker 的调度和执行结果，见 [架构地图 R5](docs/architecture-map.md#本节待确认事项)（backlog T-34，尚未验收）。
 - 不确定命令时先查 docs/ 或 package.json，不要凭记忆编造。
 
 ### 目录与权限
@@ -65,14 +65,14 @@
 - 业务规则写在 service 层；controller 只管入参出参与权限；dao 只管数据访问。
 - 新增接口必须有权限标识和测试。
 - 只写 PostgreSQL 语法。表结构变更方式：手写 PostgreSQL 增量脚本，放 ruoyi-fastapi-backend/sql/migrations/，命名与登记规则见该目录 README；每个结构改动必须同时提交脚本并在 sys_schema_migration 登记。不新增 alembic 迁移、不补 alembic/versions/。已有库升级只跑增量脚本，不依赖启动时的 create_all 补列。
-- 编码细则按任务读取 [.github/instructions/](.github/instructions/)：后端 [backend](.github/instructions/backend.instructions.md)、PC [frontend](.github/instructions/frontend.instructions.md)、移动端 [mobile](.github/instructions/mobile.instructions.md)、测试 [testing](.github/instructions/testing.instructions.md)、PostgreSQL [sql](.github/instructions/sql.instructions.md)、脚本 [scripts](.github/instructions/scripts.instructions.md)；不要一次读入全部。规范不代表工具门禁已接入，迁移方式仍待定。
+- 编码细则按任务读取 [.github/instructions/](.github/instructions/)：后端 [backend](.github/instructions/backend.instructions.md)、PC [frontend](.github/instructions/frontend.instructions.md)、移动端 [mobile](.github/instructions/mobile.instructions.md)、测试 [testing](.github/instructions/testing.instructions.md)、PostgreSQL [sql](.github/instructions/sql.instructions.md)、脚本 [scripts](.github/instructions/scripts.instructions.md)；不要一次读入全部。规范不代表所有检查都已接入自动门禁：目前只有 Ruff／Prettier 的提交门禁（见 docs/playbook.md §5.2）。
 - 保持与相邻代码一致的风格，不顺手重构无关代码。
 - 不写无意义注释；复杂业务规则需用中文注释写明"为什么"。
 
 ### 禁止
 - ruoyi db 系列命令与 alembic 一并冻结，保留在底座中，不再使用；不得运行该命令组的任何命令（包括 check、current、heads、history 等诊断命令），不得新增 SQL 迁移子命令或改造该命令组。不新增 alembic 迁移文件，不补 alembic/versions/，不删除现有 CLI／alembic 文件或依赖；表结构变更仅使用 SQL 增量脚本 + sys_schema_migration 台账。
 - 不修改 sql/migrations/ 下已发布的脚本，只能追加新脚本。
-- 不恢复 MySQL、Vue2、React 相关内容。仓库里的 MySQL 残留（如 *.my 文件、.env.dockermy、sql/ruoyi-fastapi.sql）暂不处理，留待首次使用 OpenSpec 时统一清理；不要顺手清理，也不要新增 MySQL 相关内容。
+- 不恢复 MySQL、Vue2、React 相关内容。仓库里的 MySQL 残留暂不处理，留待首次使用 OpenSpec 时统一清理（范围盘点见 docs/vibe-coding-backlog.md 的 D-02）：包括 Compose／Dockerfile 中的 *.my 文件、.env.dockermy.example、sql/ruoyi-fastapi.sql、requirements.txt 中的 asyncmy／PyMySQL、测试目录的 MySQL 编排，以及 CI 里的 MySQL 作业。不要顺手清理，也不要新增 MySQL 相关内容；CI 里仍有 MySQL 作业，不代表新代码需要兼容 MySQL。
 - 不引入未讨论的新依赖；确需新增时先说明理由并等待确认。
 - 不为通过测试而修改、跳过或删除测试；测试失败时先说明原因。
 - 不提交 .env、密钥、运行时数据、.venv*、缓存、测试输出。
