@@ -5,7 +5,7 @@
 
 | 部分 | 生成日期 | 源码提交 | 状态 |
 |---|---|---|---|
-| 1 分区与可复用能力 | 2026-11-19 | 2c101d9（chore/cleanup-remove-react-vue2-keep-vue3） | 最新 |
+| 1 分区与可复用能力 | 2026-12-01 | 2e232dc（chore/cleanup-remove-react-vue2-keep-vue3） | 最新 |
 | 2 新增业务模块清单 | 2026-11-29 | c737142（chore/cleanup-remove-react-vue2-keep-vue3） | 最新 |
 | 3 启动命令与定时任务 | 2026-11-29 | 5b7fa1f（chore/cleanup-remove-react-vue2-keep-vue3） | 最新 |
 
