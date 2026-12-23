@@ -2,17 +2,20 @@
 
 维护规则：**改了结构就更新本文件**（新增、删除、移动模块或包，或改变分层和依赖）。
 机械事实见 ruoyi-fastapi-backend/docs/codemap/，本文件记录约定和判断。
+术语：本文件分三个“部分”（见下表）；第一部分内的 1–8 称“分区”，如“第 2 分区”指系统管理。
 
 | 部分 | 生成日期 | 源码提交 | 状态 |
 |---|---|---|---|
-| 1 分区与可复用能力 | 2026-12-01 | 2e232dc（chore/cleanup-remove-react-vue2-keep-vue3） | 最新 |
-| 2 新增业务模块清单 | 2026-11-29 | c737142（chore/cleanup-remove-react-vue2-keep-vue3） | 最新 |
-| 3 启动命令与定时任务 | 2026-11-29 | 5b7fa1f（chore/cleanup-remove-react-vue2-keep-vue3） | 最新 |
+| 1 分区与可复用能力 | 2026-12-01 | 2e232dc（默认分支） | 最新 |
+| 2 新增业务模块清单 | 2026-11-29 | c737142（默认分支） | 最新 |
+| 3 启动命令与定时任务 | 2026-11-29 | 5b7fa1f（默认分支） | 最新 |
+
+> 2026-12-01 复核：原分支名 chore/cleanup-remove-react-vue2-keep-vue3 在 GitHub 上已查不到，工作分支即默认分支。第二、三部分生成后又经 D-03、T-36、T-29 等修订，表中提交号是生成时的源码提交，修订后是否仍对应【待确认】，以 git 核对为准。
 
 ## 第一部分：代码分区与可复用能力
 
 路径以仓库根目录为基准，链接相对本文件；“可复用”区分业务接入入口与领域内部装配，不表示可绕过鉴权、权限或事务边界，修改范围遵循 [AGENTS.md「目录与权限」](../AGENTS.md#目录与权限)。
-代码图基线：infrastructure、scheduler、admin、identity、generator、plugin、plugin-core、task、cli、application 均记录源码提交 2c101d9，分支与本部分版本头一致；已按需核对包图及源码，不将静态图当成动态路由或生命周期的完整描述，来源为 [ruoyi-fastapi-backend/docs/codemap/README.md](../ruoyi-fastapi-backend/docs/codemap/README.md#L34-L51)。
+代码图基线：infrastructure、scheduler、admin、identity、generator、plugin、plugin-core、task、cli、application 均记录源码提交 2c101d9，该提交之后 T-20 修改过调度与租约相关源码（backlog 记为无模块移动或依赖重构），图是否仍最新【待确认】，按 codemap/README.md 的过期检查核对；已按需核对包图及源码，不将静态图当成动态路由或生命周期的完整描述，来源为 [ruoyi-fastapi-backend/docs/codemap/README.md](../ruoyi-fastapi-backend/docs/codemap/README.md)。
 
 ### 1. 底座
 
@@ -135,7 +138,7 @@
 | 编号 | 已确认的事实与证据 | 决策与后续处理 |
 |---|---|---|
 | D1【已确认，D-01】 | 既有认证、身份中心、调度、生成器工具、插件宿主及 CLI 网关依赖管理／生成器能力；六类源码证据及边界见下方例外清单。 | 已定：登记为“已知宿主/装配依赖例外”，保留现状、不逐个重划边界；规则改为“**新增代码**不得新增反向依赖”。不据此宣称全库已满足单向依赖，也不将例外作为新业务的接入样板。 |
-| D2【待确认】 | [AGENTS.md「项目概述」](../AGENTS.md#项目概述) 规定仅 PostgreSQL；源码仍有 MySQL 驱动适配、生成器元数据适配及插件数据库兼容声明，分别见 [ruoyi-fastapi-backend/config/database.py](../ruoyi-fastapi-backend/config/database.py#L156-L177)、[ruoyi-fastapi-backend/module_generator/dao/gen_dao.py](../ruoyi-fastapi-backend/module_generator/dao/gen_dao.py#L39-L128)、[ruoyi-fastapi-backend/plugins/core/manifest/schema.py](../ruoyi-fastapi-backend/plugins/core/manifest/schema.py#L478-L489)。 | 是否清理旧兼容分支，或明确“仅 PostgreSQL”是本项目使用范围；本文件不据兼容代码将 MySQL 列为项目支持目标。 |
+| D2【待确认】 | [AGENTS.md「项目概述」](../AGENTS.md#项目概述) 规定仅 PostgreSQL；源码仍有 MySQL 驱动适配、生成器元数据适配及插件数据库兼容声明，分别见 [ruoyi-fastapi-backend/config/database.py](../ruoyi-fastapi-backend/config/database.py#L156-L177)、[ruoyi-fastapi-backend/module_generator/dao/gen_dao.py](../ruoyi-fastapi-backend/module_generator/dao/gen_dao.py#L39-L128)、[ruoyi-fastapi-backend/plugins/core/manifest/schema.py](../ruoyi-fastapi-backend/plugins/core/manifest/schema.py#L478-L489)。 | 清理范围已在 backlog D-02 盘点（文件、依赖、测试编排、CI、文档及上述三处代码），建议分两批，第②批（上述代码）动底座，须走 OpenSpec；本文件不据兼容代码将 MySQL 列为项目支持目标。 |
 
 #### 已知宿主/装配依赖例外（D-01）
 
@@ -200,7 +203,7 @@
 
 ## 启动命令与定时任务
 
-本节只整理 PostgreSQL 部署路径，依据文档、CI 与当前源码；命令的“工作目录”均相对仓库根目录。Web、Worker 启动，后端 pytest 与前端检查命令已在本机验证通过（见 [docs/vibe-coding-backlog.md](vibe-coding-backlog.md) 的 T-01、T-02、T-29），浏览器 E2E 与 CI 专用命令未运行。业务后台任务写在 module_task 包中，由独立 Worker 执行，**不自行另起调度器、线程调度或常驻循环**；目录权限与新增功能的确认流程分别见 [AGENTS.md「目录与权限」](../AGENTS.md#目录与权限)、[AGENTS.md「何时走 OpenSpec」](../AGENTS.md#何时走-openspec)。
+本节只整理 PostgreSQL 部署路径，依据文档、CI 与当前源码；命令的“工作目录”均相对仓库根目录。Web、Worker 启动，后端 pytest 与前端检查命令已在本机验证通过（见 [docs/vibe-coding-backlog.md](vibe-coding-backlog.md) 的 T-01、T-02、T-29），浏览器 E2E 只有岗位一项在 Windows 隔离环境验证通过（见 R4），完整集合与 CI 专用命令未运行。业务后台任务写在 module_task 包中，由独立 Worker 执行，**不自行另起调度器、线程调度或常驻循环**；目录权限与新增功能的确认流程分别见 [AGENTS.md「目录与权限」](../AGENTS.md#目录与权限)、[AGENTS.md「何时走 OpenSpec」](../AGENTS.md#何时走-openspec)。
 
 ### 启动命令与环境
 
@@ -220,8 +223,8 @@
   ```
 
   [ruoyi-fastapi-backend/requirements-pg.txt](../ruoyi-fastapi-backend/requirements-pg.txt) 已包含项目自身安装项 `.`，无需再额外安装项目才能获得 CLI；安装依赖与运行命令应使用同一个虚拟环境。
-- **配置文件选择。** `--env=dev` 选择 [ruoyi-fastapi-backend/.env.dev](../ruoyi-fastapi-backend/.env.dev)，`--env=prod` 选择 [ruoyi-fastapi-backend/.env.prod](../ruoyi-fastapi-backend/.env.prod)，`--env=dockerpg` 选择 [ruoyi-fastapi-backend/.env.dockerpg](../ruoyi-fastapi-backend/.env.dockerpg)。选择逻辑、未指定时默认 `dev` 及本地覆盖加载顺序见 [ruoyi-fastapi-backend/config/env.py](../ruoyi-fastapi-backend/config/env.py#L758-L792)。配置优先级为 **外部环境变量 > 对应环境的本地覆盖文件 > 共享环境文件**；`--env` 选择文件，实际应用环境还要看加载后的 `APP_ENV`，不能把两者混为一谈。
-- **本机 PostgreSQL。** 按 [ruoyi-fastapi-backend/docs/local_postgresql.md](../ruoyi-fastapi-backend/docs/local_postgresql.md)，将本机 PostgreSQL 的 `DB_SOURCES` 放入 [ruoyi-fastapi-backend/.env.dev.local](../ruoyi-fastapi-backend/.env.dev.local)，启动参数仍为 `--env=dev`；本地覆盖只改数据库时，Redis 等配置继续沿用共享开发配置。该文件由 [.gitignore](../.gitignore#L110) 排除，不提交或复制其中的凭据。仅指定 `--env=dev` 不等于已经完成 PostgreSQL 连接配置；配置连接也不会创建数据库、表或种子数据。
+- **配置文件选择。** `--env=dev` 选择本机原环境文件 `.env.dev`，`--env=prod` 选择 `.env.prod`，`--env=dockerpg` 选择 `.env.dockerpg`；这些文件被 Git 忽略、不在仓库中，须由 ruoyi-fastapi-backend/ 下同名的 `.example` 模板复制并填写（见上一条“密钥配置初始化”）。选择逻辑、未指定时默认 `dev` 及本地覆盖加载顺序见 [ruoyi-fastapi-backend/config/env.py](../ruoyi-fastapi-backend/config/env.py#L758-L792)。配置优先级为 **外部环境变量 > 对应环境的本地覆盖文件 > 共享环境文件**；`--env` 选择文件，实际应用环境还要看加载后的 `APP_ENV`，不能把两者混为一谈。
+- **本机 PostgreSQL。** 按 [ruoyi-fastapi-backend/docs/local_postgresql.md](../ruoyi-fastapi-backend/docs/local_postgresql.md)，将本机 PostgreSQL 的 `DB_SOURCES` 放入 `ruoyi-fastapi-backend/.env.dev.local`（本机文件，不在仓库中），启动参数仍为 `--env=dev`；本地覆盖只改数据库时，Redis 等配置继续沿用共享开发配置。该文件由 [.gitignore](../.gitignore#L110) 排除，不提交或复制其中的凭据。仅指定 `--env=dev` 不等于已经完成 PostgreSQL 连接配置；配置连接也不会创建数据库、表或种子数据。
 - **依赖与就绪。** PostgreSQL、Redis 必须可用，Web／CLI／Worker 使用同一部署的数据库、Redis、任务代码和依赖。启动调度前须已有 `sys_job`、`sys_job_sync`、`sys_job_execution`、`sys_job_log` 等相关表；Worker 不建表、不升级表。PostgreSQL 初始化入口是 [ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql](../ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql)，它包含 `drop table`，不是已有库可重跑的升级脚本；已有库交付流程见本节 R2。
 - **文件与调度命名空间。** 文件任务与 Web 必须访问同一存储；本机两进程均在后端根目录运行，容器共用挂载到 `/app/vf_admin` 的存储。独立部署不得共用 `SCHEDULER_KEY_PREFIX`；同一部署的 Web／CLI／Worker 必须保持其一致。来源：[ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md)、[docker-compose.pg.yml](../docker-compose.pg.yml)。
 
@@ -330,7 +333,7 @@ ruoyi job sync --env=dev --yes
 
 | 编号 | 两边说法与出处 | 待确认处理 |
 |---|---|---|
-| R1【待确认】启动自检口径 | [.github/instructions/backend.instructions.md](../.github/instructions/backend.instructions.md) 的 §8 仍用 `python app.py --env=dev` 自检，未列独立 Worker；[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md) 推荐 `ruoyi app run --env=dev`，并明确其与原入口等价；[ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md) 要求另起 Worker，[ruoyi-fastapi-backend/app.py](../ruoyi-fastapi-backend/app.py) 也仍支持原入口。 | 统一推荐入口与 Web／Worker 分别自检的文档口径；不是宣称旧入口已经失效。后端指令文件只用于发现差异，不作为本节命令依据。 |
+| R1 已解决：启动自检口径 | [.github/instructions/backend.instructions.md](../.github/instructions/backend.instructions.md) 的 §12 已改用 `ruoyi app run --env=dev` 并另起独立 Worker（2026-12-01 核对，backlog T-13 ⑥ 的旧口径已更新）；[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md) 与 [ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md) 口径一致；[ruoyi-fastapi-backend/app.py](../ruoyi-fastapi-backend/app.py) 仍支持原入口。 | 无需处理；不宣称旧入口已经失效，后端指令文件只用于发现差异，不作为本节命令依据。 |
 | R2 已定（D-03）已有库初始化／迁移交付 | [ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md) 要求启动前完成初始化／迁移，[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md) 的 §4.3 仍有 revision／upgrade 示例，但这些保留示例不是本项目执行入口；[AGENTS.md「禁止」](../AGENTS.md#禁止) 已明确 ruoyi db 系列命令与 alembic 一并冻结，保留在底座中，不再使用（含诊断命令），不改造 CLI 接入 SQL 迁移。 | SQL 增量脚本 + 台账：基线为 [sql/ruoyi-fastapi-pg.sql](../ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql)，已有库按 [sql/migrations/README.md](../ruoyi-fastapi-backend/sql/migrations/README.md) 的文件名升序执行未登记脚本并核对 sys_schema_migration，由获授权的数据库维护人员执行与核验。不依赖 create_all 补列，不得用重跑含 drop table 的初始化 SQL 代替升级。 |
 | R3 已确认：改动模块的 pytest 目标 | [AGENTS.md「命令」](../AGENTS.md#命令) 已列出 `python -m pytest <路径> -q`、`ruoyi dev test <路径> -q` 和 CI 常规集合。前两种命令已由用户验证；[CLI 单文件示例](../ruoyi-fastapi-backend/docs/cli_usage.md#59-dev) 已修正为 `tests/utils/test_log_sanitize_util.py`（T-33）。 | 开发者按实际改动选目录或文件，CLI 支持多个测试路径。没有通用的业务模块专用命令表，不把后端常规集合当成 E2E。 |
 | R4 已验证：岗位独立 E2E 命令 | [岗位用例](../ruoyi-fastapi-test/system/test_post_management.py) 标记 `e2e`；精确节点及环境步骤见 [AGENTS.md](../AGENTS.md#命令)和[测试 README](../ruoyi-fastapi-test/README.md#windows-原生-e2e无需-docker)。 | Windows 原生环境收集 1 项，harness 58 通过；沿用 E2E 专用传输设置真实执行岗位 1 项通过，JUnit 门禁通过。收集、岗位真实通过、完整集合通过是不同结论。 |
@@ -351,7 +354,7 @@ ruff check ruoyi-fastapi-backend ruoyi-fastapi-test .github/scripts .github/test
 ruff format --check ruoyi-fastapi-backend ruoyi-fastapi-test .github/scripts .github/tests
 ```
 
-**Backend CI** 在 AGENTS 的常规集合上增加耗时报告、JUnit 与报告门禁；仍排除 browser、native、integration，不替代 Windows、时区、真实服务和浏览器专项。来源：[.github/workflows/ci-backend.yml](../.github/workflows/ci-backend.yml)；路径与 marker 配置见 [ruoyi-fastapi-backend/pyproject.toml](../ruoyi-fastapi-backend/pyproject.toml)。全部 tests 的 CLI 调用和关键字筛选示例见 [ruoyi-fastapi-backend/docs/cli_usage.md §5.9](../ruoyi-fastapi-backend/docs/cli_usage.md#L538-L556)，外部资源用例仍须满足各自前提。
+**Backend CI** 在 AGENTS 的常规集合上增加耗时报告、JUnit 与报告门禁；仍排除 browser、native、integration，不替代 Windows、时区、真实服务和浏览器专项。来源：[.github/workflows/ci-backend.yml](../.github/workflows/ci-backend.yml)；路径与 marker 配置见 [ruoyi-fastapi-backend/pyproject.toml](../ruoyi-fastapi-backend/pyproject.toml)。全部 tests 的 CLI 调用和关键字筛选示例见 [ruoyi-fastapi-backend/docs/cli_usage.md §5.9](../ruoyi-fastapi-backend/docs/cli_usage.md#59-dev)，外部资源用例仍须满足各自前提。
 
 ```powershell
 # 工作目录：ruoyi-fastapi-backend

@@ -51,5 +51,5 @@ applyTo: "ruoyi-fastapi-backend/tests/**,ruoyi-fastapi-test/**,ruoyi-fastapi-fro
 - CRUD 验证保存、持久化、查询、删除，不只看标题或提示；新增普通管理菜单要同步 [页面目录](../../ruoyi-fastapi-test/common/page_catalog.py)。
 - 只在专用测试库、Redis、隔离存储和独立 Worker 上运行，启动前核对隔离，不在开发库或生产库跑破坏性 E2E。
 - 定时任务验证配置 applied、执行记录／结果及日志，不用 HTTP 就绪代替 Worker。E2E Compose 缺 Worker 的影响仍是 T-34【待确认】，不声称环境验收通过。
-- 精确的 E2E 命令先查 README／CI／架构地图；T-29 的专用命令和本机验收未完成前，不编造已验证的入口。
+- 精确的 E2E 命令见 [AGENTS.md「命令」](../../AGENTS.md#命令) 和 [测试 README 的 Windows 原生流程](../../ruoyi-fastapi-test/README.md#windows-原生-e2e无需-docker)（T-29，岗位用例已在 Windows 隔离环境验证）；未列出的命令不编造。岗位通过不等于完整集合通过，完整集合与 Worker 闭环仍属 T-34。
 - 失败先报告原因和证据，区分断言失败、环境缺失、未收集、未运行；截图、报告不提交，记录实际命令、范围和结果。

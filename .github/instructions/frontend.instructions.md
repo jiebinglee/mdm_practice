@@ -91,7 +91,7 @@ src/
 ## 8. 代码风格
 
 - 遵守包内 [Prettier 配置](../../ruoyi-fastapi-frontend/vue3/web/.prettierrc.json) 与 [FORMATTING.md](../../ruoyi-fastapi-frontend/vue3/web/FORMATTING.md)：2 空格、单引号、无分号、行宽目标 100、LF、多属性标签每个属性独占一行。
-- 只格式化本次改动的文件，不全库格式化；在 `vue3/web` 下用 `npm exec -- prettier --write <文件>`。
+- 只格式化本次改动的文件，不全库格式化；在 `vue3/web` 下用 `pnpm exec prettier --write <文件>`（与包管理用 pnpm 一致；需先按 playbook §5.1 设置 PATH）。
 - 函数声明沿用页面现有的 `function handleXxx()` 写法；函数上方可写一行 `/** 中文说明 */`，不写复述代码的注释。
 - 当前没有 lint 脚本，不宣称 ESLint 已接入，不添加 `eslint-disable`；格式检查不验证类型、权限或业务，测试也不自动覆盖所有页面。
 - 禁止遗留 `console.log` 和被注释掉的废弃代码。
@@ -101,5 +101,5 @@ src/
 
 - 在 PC 包目录执行 `pnpm run format:check`、`pnpm run test`、`pnpm run build:prod`；新用例要确认被包内入口收集。
 - 提交前在仓库根目录运行 `python -m pre_commit run --all-files`（只检查 Ruff 与 Prettier，不自动修复，见 [playbook §5.2](../../docs/playbook.md#52-轻量提交门禁t-20)）。
-- pnpm／Node 不在 PATH 时按 [playbook §5.1](../../docs/playbook.md) 配置；PowerShell 不用 `&&` 串联。
+- pnpm／Node 不在 PATH 时按 [playbook §5.1](../../docs/playbook.md#51-本机环境与验证清单) 配置；PowerShell 不用 `&&` 串联。
 - E2E 只用专用环境；未运行的检查如实说明。

@@ -123,7 +123,7 @@ pyreverse -o dot -p post -d .\docs\_generated --source-roots . `
 ### 2.1 AGENTS.md + .github/instructions/（不另建 copilot-instructions.md）
 
 - **AGENTS.md**（仓库根）：AI 的唯一常驻指令，保持精简。
-- **.github/instructions/**：分域编码规范细则（目前有 backend.instructions.md、frontend.instructions.md），由 AGENTS.md 指向。
+- **.github/instructions/**：分域编码规范细则，目前 6 份：backend、frontend、mobile、testing、sql、scripts（均为 \*.instructions.md），由 AGENTS.md 指向。
 - 不再建 .github/copilot-instructions.md：它与 AGENTS.md 同属常驻规则，两份会重复和冲突（D-05）。
 
 AGENTS.md 建议包含：
@@ -140,18 +140,18 @@ AGENTS.md 建议包含：
 
 ### 2.2 规范细则应覆盖的主题（写在 .github/instructions/ 下）
 
-按需补充，建议至少覆盖：
+细则已写入对应的 instructions 文件；下表列出建议覆盖的主题，具体内容以这些文件为准（后端和数据库相关主题主要见 backend.instructions.md、sql.instructions.md 与 sql/migrations/README.md），不在本表重复：
 
-| 主题 | 要点（待项目确认后填写） |
+| 主题 | 要点 |
 |---|---|
 | 命名 | 模块、函数、变量、数据库表/字段的命名风格 |
 | 分层 | controller → service → dao/entity 的职责边界 |
 | 注释与文档 | 公共函数写 docstring；复杂逻辑写"为什么"而非"做什么" |
 | 错误处理 | 统一异常与返回结构，沿用现有风格 |
-| 数据库 | 迁移/DDL 管理方式、PostgreSQL 注意点 |
+| 数据库 | 增量 SQL 脚本 + sys_schema_migration 台账（D-03）、PostgreSQL 注意点 |
 | 可读性 | 函数长度、嵌套深度、魔法值处理 |
 
-如果项目已有 lint/格式化工具（如 ruff / black / eslint），**把工具配置当作规范的一部分**，能自动检查的不靠人记。
+本项目已有的自动检查是后端 Ruff 和两端 Prettier（没有 eslint、前端语义 lint 暂缓，见 §5.2）：**把工具配置当作规范的一部分**，能自动检查的不靠人记。
 
 不单独建 docs/conventions.md（D-06）；需要"给人看的汇总版"时再建。
 
@@ -167,6 +167,8 @@ openspec init                                # 选择 GitHub Copilot 等所用�
 ```
 
 具体命令与 Copilot 集成方式，以 openspec --help 和官方文档为准。
+
+init 会往 `.github/` 写入文件，而 `.github/skills/` 下已有三个地图提示词目录（architecture-map-1-structure、-2-new-module、-3-runtime）：init 后先看 `git diff`，确认它们和 AGENTS.md 没被覆盖或改动。
 
 ### 3.2 一次变更的流程
 
@@ -217,7 +219,7 @@ openspec init                                # 选择 GitHub Copilot 等所用�
 | 检查项 | 命令/方式 | 说明 |
 |---|---|---|
 | 单元/接口测试 | pytest（路径按项目实际） | 新逻辑必须有测试 |
-| 静态检查 | ruff / eslint 等（按项目实际） | 无新增告警 |
+| 静态检查 | 后端 `ruff check .`；两端 `pnpm run format:check`（没有 eslint／lint 脚本）；提交前 pre-commit（§5.2） | 无新增告警 |
 | 启动冒烟 | 启动后端 + 前端，走一遍改动涉及的页面/接口 | 手工确认 |
 | 定时任务 | 若改动涉及 job worker，单独启动 worker 验证 | web 与 worker 是分开的 |
 | 地图一致性 | 结构有变化时，重新生成 pyreverse 产物并更新 README，再按 1.2 核对 | 见 1.2 |
@@ -228,7 +230,7 @@ openspec init                                # 选择 GitHub Copilot 等所用�
 
 换机器、重装环境或新人上手时按下面检查；工作目录相对仓库根目录，每项都以“能看到什么”为通过标准。
 
-**环境准备（只做一次）**：本机有可用的 PostgreSQL 和 Redis，数据库用 `ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql` 在**空库**上初始化（该脚本含 drop table，不能对已有数据的库重跑）；`ruoyi-fastapi-backend/.env.dev.local` 里放好 `DB_SOURCES`（格式见 `ruoyi-fastapi-backend/docs/local_postgresql.md`，该文件不提交）；在 `ruoyi-fastapi-backend` 下创建并激活虚拟环境，安装 `requirements-pg.txt` 与 `requirements-test.txt`。
+**环境准备（只做一次）**：本机有可用的 PostgreSQL 和 Redis，数据库用 `ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql` 在**空库**上初始化（该脚本含 drop table，不能对已有数据的库重跑）；`ruoyi-fastapi-backend/.env.dev.local` 里放好 `DB_SOURCES`（格式见 `ruoyi-fastapi-backend/docs/local_postgresql.md`，该文件不提交）；在 `ruoyi-fastapi-backend` 下创建并激活虚拟环境，安装 `requirements-pg.txt` 与 `requirements-test.txt`（两个 requirements 文件的关系仍待确认，见 backlog T-19）。
 
 **pnpm / node 不在系统 PATH 时**：每个新打开的 PowerShell 先执行一次（关闭终端后需重新设置；pnpm.cmd 创建后一直保留，需要重设的只有 PATH）。下面是作者本机的工具目录，换机器要改成自己的路径：
 
@@ -248,7 +250,7 @@ $env:PATH = 'C:\Projects\.mdm-tools\node_modules\pnpm\bin;C:\Projects\.mdm-tools
 
 ### 5.2 轻量提交门禁（T-20）
 
-2026-11-29 用户确认：**不增加 ESLint，前端语义 lint 暂缓**；复用 Ruff 0.17.1／两端 Prettier 3.9.10，增加 pre-commit 4.7.0。配置在 [.pre-commit-config.yaml](../.pre-commit-config.yaml)，不降低全局规则，不自动修复文件。
+2026-11-29 用户确认：**不增加 ESLint，前端语义 lint 暂缓**；复用 Ruff 0.17.1／两端 Prettier 3.9.10，增加 pre-commit 4.7.0。配置在 [.pre-commit-config.yaml](../.pre-commit-config.yaml)，不降低全局规则，不自动修复文件。2026-11-30 按该轻量方案完成（backlog T-20）。
 
 - 四个 hook 只检查提交涉及的 Python／PC／移动端文件；不在提交钩子中跑 pytest、构建或 E2E，完整检查仍由 CI 执行。
 - Ruff 由 [环境定位脚本](../.github/scripts/check_ruff.py) 选择已有解释器，不要求 Git GUI 继承终端激活状态：优先显式 `MDM_HOOK_PYTHON`，否则依次检查活动虚拟环境、后端 .venv-pg313、.venv、当前 Python，选择已安装 Ruff 的环境；显式指定无效时失败，不静默回退。版本由后端 requirements-pg 与 CI requirements 固定；两端 Prettier 使用各包 node_modules 中的既有依赖。
@@ -277,7 +279,7 @@ if ($LASTEXITCODE -ne 0) { throw '提交门禁检查失败' }
 | 初始 Ruff | lint 25 项告警、格式 11 个文件不通过；PC／移动端格式均通过 |
 | 修复后 Ruff | 与 CI 相同范围（后端、E2E 测试目录、CI 脚本／测试）lint 与格式均通过 |
 | 本机 pre-commit | 已安装；四项 `--all-files` 检查通过 |
-| 门禁测试 | Node 执行器 8 项、CI pytest 83 项通过 |
+| 门禁测试 | Node 执行器 8 项、CI pytest 83 项通过（这是新增 Ruff 环境定位脚本测试之前的数字；其后 CI pytest 为 94 项，见下文"提交门禁修复验证"。两个数字相差的原因是我的推断，未核对测试清单【待确认】） |
 | 前端 | PC／移动端 format:check、test 与 PC build:prod 均通过；未增加或执行语义 lint |
 | 后端相关回归 | 首轮 792 通过、2 失败；用户追加批准修复后，config、CLI job、job service、identity（排除 browser／native／integration）795 项全部通过，包含新增释放异常路径测试 |
 | Web／Worker 启动 | 前几次因 Redis 超时失败；2026-11-30 用户重启 Redis 后复验通过：Web 三个接口 HTTP 200，Worker 初始任务加载成功、健康状态 leader、租约与健康 TTL 均为 53 秒且 owner 一致，进程保持运行 |
@@ -307,11 +309,11 @@ if ($LASTEXITCODE -ne 0) { throw '提交门禁检查失败' }
 
 - 配置与执行器：[.pre-commit-config.yaml](../.pre-commit-config.yaml)、[check_prettier.mjs](../.github/scripts/check_prettier.mjs)。
 - Git GUI 环境修复：[check_ruff.py](../.github/scripts/check_ruff.py)、[test_ruff_hook.py](../.github/tests/test_ruff_hook.py)；修复系统 Python 未安装 Ruff 时的失败，不向系统 Python 安装依赖。
-
-提交门禁修复验证：系统 Python 无 Ruff 的原错误已复现；新定位脚本在同一系统 Python 下检查通过，CI pytest 94 项通过，改动 Python 的 Ruff lint／format 通过。未激活虚拟环境的全量门禁在限制并发后四项通过，两个 Ruff 钩子使用 `require_serial: true`，避免文件分批时同时启动多个环境探测进程。修复发生在原改动已暂存之后，提交前须重新暂存本次修改的门禁配置、脚本、测试与文档，否则 Git 仍会检查旧暂存版本；无需使用 `--no-verify`。
 - 门禁测试与 CI：[test_prettier_hook.mjs](../.github/tests/test_prettier_hook.mjs)、[test_ci_contracts.py](../.github/tests/test_ci_contracts.py)、[ci-quality.yml](../.github/workflows/ci-quality.yml)。
 - 固定开发依赖：[CI requirements](../.github/requirements.txt)、[后端 requirements-test](../ruoyi-fastapi-backend/requirements-test.txt)。
 - 文档：[AGENTS.md](../AGENTS.md)、[playbook.md](playbook.md)、[vibe-coding-backlog.md](vibe-coding-backlog.md)、[vibe-coding-methodology.md](vibe-coding-methodology.md)。
+
+**提交门禁修复验证**：系统 Python 无 Ruff 的原错误已复现；新定位脚本在同一系统 Python 下检查通过，CI pytest 94 项通过，改动 Python 的 Ruff lint／format 通过。未激活虚拟环境的全量门禁在限制并发后四项通过，两个 Ruff 钩子使用 `require_serial: true`，避免文件分批时同时启动多个环境探测进程。修复发生在原改动已暂存之后，提交前须重新暂存本次修改的门禁配置、脚本、测试与文档，否则 Git 仍会检查旧暂存版本；无需使用 `--no-verify`。
 
 ## 6. 阶段 G：归档与迭代本 playbook
 
@@ -336,27 +338,36 @@ playbook 的演进原则：**只有"实际踩过的坑"才值得写成规则**�
 
 ```
 AGENTS.md                        # AI 唯一常驻指令（仓库根）
+.pre-commit-config.yaml          # 提交门禁（§5.2）
 .github/
-  instructions/                  # 分域编码规范
-    backend.instructions.md
-    frontend.instructions.md
+  instructions/                  # 分域编码规范（6 份）
+    backend / frontend / mobile / testing / sql / scripts .instructions.md
+  skills/                        # 三个地图提示词（architecture-map-1/2/3-*）
+  scripts/、tests/、workflows/   # 门禁脚本、CI 契约测试、CI 工作流（继承自上游并有增改）
 docs/
   playbook.md                    # 本文件
   architecture-map.md            # Copilot 生成的架构地图
+  vibe-coding-methodology.md     # 方法论
+  vibe-coding-backlog.md         # 待办清单（D-/T- 编号）
 ruoyi-fastapi-backend/
   docs/codemap/                  # pyreverse 产物（入库）+ README.md + generate.ps1
   docs/_generated/               # 临时细粒度图（.gitignore，不入库）
-openspec/
+  sql/migrations/                # 手写增量 SQL + 台账（README.md 含规则）
+ruoyi-fastapi-test/              # 浏览器 E2E
+openspec/                        # 尚未创建；init 后出现
   specs/                         # 当前事实
   changes/                       # 进行中的变更
 ```
 
 ## 9. 待办（落地顺序建议）
 
-- [ ] 评估并补全 docs/architecture-map.md（业务模块清单、启动命令与定时任务）
-- [ ] 完成各模块 pyreverse 产物并更新 docs/codemap/README.md
-- [ ] 补齐 .github/instructions/ 下缺少的编码规范（测试、SQL 等）
-- [ ] openspec init，用一个小需求完整跑通一遍流程
+待办以 docs/vibe-coding-backlog.md 为准，这里只列落地顺序。
+
+- [x] 评估并补全 docs/architecture-map.md（业务模块清单、启动命令与定时任务）：三部分均已生成入库，其中的【待确认】项见地图
+- [x] 完成各模块 pyreverse 产物并更新 docs/codemap/README.md
+- [x] 补齐 .github/instructions/ 下缺少的编码规范（现有 6 份）
+- [ ] 清理 MySQL 前先定范围（backlog D-02），再 openspec init，用"清理 MySQL"完整跑通一遍流程（backlog T-21）
+- [ ] 用 demo 模块走一遍新增业务模块清单（backlog T-30）
 - [ ] 设计跨模块依赖检查方法（backlog T-23；D-01 已定）：检查新增反向依赖，并区分已登记的既有宿主/装配例外；冻结区依赖检查另行纳入，结论回写本文
 
 ## 10. 踩坑记录
@@ -373,8 +384,8 @@ openspec/
 | 提交门禁 | 终端检查通过，Git GUI 提交报 No module named ruff | language: system 的 python 命令继承 GUI PATH，不继承终端的虚拟环境激活 | .github/scripts/check_ruff.py 定位已有 Ruff 环境，.github/tests/test_ruff_hook.py 覆盖未激活／回退／错误路径；不通过全局安装或跳过 hook 掩盖问题 |
 | Pyreverse | pyreverse 报 Failed to import module \_\_init\_\_ | 后端多数目录没有 \_\_init\_\_.py，是命名空间包，不能直接传目录 | 传 .py 文件列表并加 --source-roots .，统一用 ruoyi-fastapi-backend/docs/codemap/generate.ps1 |
 | Pyreverse | 运行 pyreverse 提示"不是内部或外部命令"；命令还是在 cmd 里执行的 | 未激活装有 pylint 的虚拟环境，或 pylint 未安装；cmd 不识别行尾反引号续行 | 用 PowerShell 并激活虚拟环境，`pyreverse --version` 验证（已写入 §1.2.4） |
-| Pyreverse | 临时图输出目录 docs/_generated/ 在 git status 里显示为 ?? 未跟踪 | .gitignore 未加入该目录，或规则写法与 .gitignore 所在层级不匹配 | 按 §1.2.4 的两种写法之一补进 .gitignore，用 git check-ignore -v 验证（backlog T-31） |
-| Pyreverse | codemap/README.md 的"Pyreverse 版本"列显示 pyreverse is included in pylint: | 疑似把 pyreverse --version 的第一行当成了版本 | 取输出里的 pylint 版本行（backlog T-32）；脚本是否同样取错需读 generate.ps1 确认 |
+| Pyreverse | 临时图输出目录 docs/_generated/ 在 git status 里显示为 ?? 未跟踪 | .gitignore 未加入该目录，或规则写法与 .gitignore 所在层级不匹配 | 按 §1.2.4 的两种写法之一补进 .gitignore，用 git check-ignore -v 验证。已解决：根 .gitignore 含 `ruoyi-fastapi-backend/docs/_generated/`，现有临时图命中该规则且未被跟踪（backlog T-31） |
+| Pyreverse | codemap/README.md 的"Pyreverse 版本"列显示 pyreverse is included in pylint: | `pyreverse --version` 的第一行是该提示，版本信息在第二行（pylint 4.1.4），旧写法取了第一行 | 已解决：generate.ps1 改为筛选以 `pylint ` 开头的行，README 的版本列已更新（backlog T-32） |
 
 ## 变更记录
 
@@ -390,3 +401,5 @@ openspec/
 | 2026-11-29 | 新增 §5.1“本机环境与验证清单”（含本机 pnpm / node 的 PATH 设置）；起因是首次验证 Web、Worker、pytest 与前端检查时，架构地图里没有对应的验证步骤 |
 | 2026-11-29 | D-01 按建议确定：现有系统管理能力按可复用的平台底座看待，6 类既有关系登记为已知宿主/装配依赖例外，规则约束新增代码不得新增反向依赖；§1.2.3 与 §9 同步，跨模块检查方法 T-23 仍待办 |
 | 2026-11-29 | T-20 选择轻量 Ruff／Prettier pre-commit，§5.2 记录安装、环境要求、基线修复及验证；前端语义 lint 暂缓，后端两项原有契约失败经追加批准修复，795 项回归通过；真实启动因 Redis 超时阻塞，未标整体完成 |
+| 2026-11-30 | Redis 重启后 Web／Worker 启动复验通过，T-20 按轻量方案完成（§5.2 已更新） |
+| 2026-12-01 | 整体复核修订：§2.1／§2.2 改为现有 6 份 instructions 并指向各文件；§3.1 补 openspec init 与 .github/skills 的注意事项；§5 静态检查项按实际工具改写；§5.2 理顺文件清单与"提交门禁修复验证"的顺序，标注 CI pytest 83／94 项的差异；§8 目录速查与 §9 待办按现状更新；§10 的临时图忽略、Pyreverse 版本列两条踩坑改为已解决（T-31、T-32 已完成） |
