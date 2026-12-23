@@ -10,12 +10,12 @@
 | 2 新增业务模块清单 | 2026-11-29 | c737142（默认分支） | 最新 |
 | 3 启动命令与定时任务 | 2026-11-29 | 5b7fa1f（默认分支） | 最新 |
 
-> 2026-12-01 复核：原分支名 chore/cleanup-remove-react-vue2-keep-vue3 在 GitHub 上已查不到，工作分支即默认分支。第二、三部分生成后又经 D-03、T-36、T-29 等修订，表中提交号是生成时的源码提交，修订后是否仍对应【待确认】，以 git 核对为准。
+> 2026-12-23 复核：原分支名 chore/cleanup-remove-react-vue2-keep-vue3 在 GitHub 上已查不到，工作分支即默认分支。第二、三部分生成后又经 D-03、T-36、T-29 等修订，表中提交号是生成时的源码提交，2026-12-23 本机 git 核对：2c101d9、2e232dc、c737142、5b7fa1f 均存在且在 HEAD 历史上；c737142、5b7fa1f 之后的后端变化为环境文件模板化（T-18）、SQL 迁移脚本与台账（D-03）和 T-20 的代码修复。前端、测试、CI 目录的变化未核对。
 
 ## 第一部分：代码分区与可复用能力
 
 路径以仓库根目录为基准，链接相对本文件；“可复用”区分业务接入入口与领域内部装配，不表示可绕过鉴权、权限或事务边界，修改范围遵循 [AGENTS.md「目录与权限」](../AGENTS.md#目录与权限)。
-代码图基线：infrastructure、scheduler、admin、identity、generator、plugin、plugin-core、task、cli、application 均记录源码提交 2c101d9，该提交之后 T-20 修改过调度与租约相关源码（backlog 记为无模块移动或依赖重构），图是否仍最新【待确认】，按 codemap/README.md 的过期检查核对；已按需核对包图及源码，不将静态图当成动态路由或生命周期的完整描述，来源为 [ruoyi-fastapi-backend/docs/codemap/README.md](../ruoyi-fastapi-backend/docs/codemap/README.md)。
+代码图基线：infrastructure、scheduler、admin、identity、generator、plugin、plugin-core、task、cli、application 均记录源码提交 2c101d9，该提交之后 T-20 修改过调度与租约相关源码（backlog 记为无模块移动或依赖重构），2026-12-23 本机核对 2c101d9..HEAD：无 Python 文件增删改名，import／class／def 行只有一处 import 移位和一处 noqa 注释，未见依赖结构变化，暂不重新生成（单行匹配不覆盖多行 import 的续行和类属性变化）；已按需核对包图及源码，不将静态图当成动态路由或生命周期的完整描述，来源为 [ruoyi-fastapi-backend/docs/codemap/README.md](../ruoyi-fastapi-backend/docs/codemap/README.md)。
 
 ### 1. 底座
 
@@ -333,7 +333,7 @@ ruoyi job sync --env=dev --yes
 
 | 编号 | 两边说法与出处 | 待确认处理 |
 |---|---|---|
-| R1 已解决：启动自检口径 | [.github/instructions/backend.instructions.md](../.github/instructions/backend.instructions.md) 的 §12 已改用 `ruoyi app run --env=dev` 并另起独立 Worker（2026-12-01 核对，backlog T-13 ⑥ 的旧口径已更新）；[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md) 与 [ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md) 口径一致；[ruoyi-fastapi-backend/app.py](../ruoyi-fastapi-backend/app.py) 仍支持原入口。 | 无需处理；不宣称旧入口已经失效，后端指令文件只用于发现差异，不作为本节命令依据。 |
+| R1 已解决：启动自检口径 | [.github/instructions/backend.instructions.md](../.github/instructions/backend.instructions.md) 的 §12 已改用 `ruoyi app run --env=dev` 并另起独立 Worker（2026-12-23 核对，backlog T-13 ⑥ 的旧口径已更新）；[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md) 与 [ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md) 口径一致；[ruoyi-fastapi-backend/app.py](../ruoyi-fastapi-backend/app.py) 仍支持原入口。 | 无需处理；不宣称旧入口已经失效，后端指令文件只用于发现差异，不作为本节命令依据。 |
 | R2 已定（D-03）已有库初始化／迁移交付 | [ruoyi-fastapi-backend/docs/scheduler_worker.md](../ruoyi-fastapi-backend/docs/scheduler_worker.md) 要求启动前完成初始化／迁移，[ruoyi-fastapi-backend/docs/cli_usage.md](../ruoyi-fastapi-backend/docs/cli_usage.md) 的 §4.3 仍有 revision／upgrade 示例，但这些保留示例不是本项目执行入口；[AGENTS.md「禁止」](../AGENTS.md#禁止) 已明确 ruoyi db 系列命令与 alembic 一并冻结，保留在底座中，不再使用（含诊断命令），不改造 CLI 接入 SQL 迁移。 | SQL 增量脚本 + 台账：基线为 [sql/ruoyi-fastapi-pg.sql](../ruoyi-fastapi-backend/sql/ruoyi-fastapi-pg.sql)，已有库按 [sql/migrations/README.md](../ruoyi-fastapi-backend/sql/migrations/README.md) 的文件名升序执行未登记脚本并核对 sys_schema_migration，由获授权的数据库维护人员执行与核验。不依赖 create_all 补列，不得用重跑含 drop table 的初始化 SQL 代替升级。 |
 | R3 已确认：改动模块的 pytest 目标 | [AGENTS.md「命令」](../AGENTS.md#命令) 已列出 `python -m pytest <路径> -q`、`ruoyi dev test <路径> -q` 和 CI 常规集合。前两种命令已由用户验证；[CLI 单文件示例](../ruoyi-fastapi-backend/docs/cli_usage.md#59-dev) 已修正为 `tests/utils/test_log_sanitize_util.py`（T-33）。 | 开发者按实际改动选目录或文件，CLI 支持多个测试路径。没有通用的业务模块专用命令表，不把后端常规集合当成 E2E。 |
 | R4 已验证：岗位独立 E2E 命令 | [岗位用例](../ruoyi-fastapi-test/system/test_post_management.py) 标记 `e2e`；精确节点及环境步骤见 [AGENTS.md](../AGENTS.md#命令)和[测试 README](../ruoyi-fastapi-test/README.md#windows-原生-e2e无需-docker)。 | Windows 原生环境收集 1 项，harness 58 通过；沿用 E2E 专用传输设置真实执行岗位 1 项通过，JUnit 门禁通过。收集、岗位真实通过、完整集合通过是不同结论。 |

@@ -1,6 +1,6 @@
 # Vibe Coding 方法论（mdm_practice 项目）
 
-> 整理日期：2026-11-18（2026-11-19 修订：代码地图改名为 `docs/architecture-map.md`，并纳入 Pyreverse 结构图；2026-12-01 复核修订：更正提示词位置、待决事项状态、分区表与启动清单）
+> 整理日期：2026-11-18（2026-11-19 修订：代码地图改名为 `docs/architecture-map.md`，并纳入 Pyreverse 结构图；2026-12-23 复核修订：更正提示词位置、待决事项状态、分区表与启动清单）
 > 适用项目：基于 RuoYi-FastAPI 二次开发的 Web 项目（仓库 `mdm_practice`）
 > 文档性质：方法论初稿，随实践迭代，状态标记见第 7 节"待决事项"
 
@@ -185,7 +185,7 @@ mdm_practice/
 
 | # | 事项 | 现状与建议 | 状态 |
 |---|---|---|---|
-| 1 | **MySQL 残留** | 不止 `docker-compose.my.yml`、`Dockerfile.my`、`.env.dockermy.example`、`sql/ruoyi-fastapi.sql`、`ruoyi-fastapi-test/docker-compose.test.my.yml`，还有 `requirements.txt` 里的 asyncmy／PyMySQL，以及 CI（`ci-integration.yml` 等）和测试脚本里的 MySQL 作业与文档引用，另有三处代码适配。完整盘点与建议分批见 backlog D-02。已定：不提前清理，留到首次 OpenSpec 练手（第 8 节）；`AGENTS.md` 已声明仅 PostgreSQL | 待做（范围待拍板） |
+| 1 | **MySQL 残留** | 不止 `docker-compose.my.yml`、`Dockerfile.my`、`.env.dockermy.example`、`sql/ruoyi-fastapi.sql`、`ruoyi-fastapi-test/docker-compose.test.my.yml`，还有 `requirements.txt` 里的 asyncmy／PyMySQL，以及 CI（`ci-integration.yml` 等）和测试脚本里的 MySQL 作业与文档引用，另有三处代码适配。完整盘点与建议分批见 backlog D-02。已定：不提前清理，在首次 OpenSpec 变更 remove-mysql-support 中一次解决全部范围（第 8 节）；`AGENTS.md` 已声明仅 PostgreSQL | 待做（范围已定） |
 | 2 | **表结构变更方式** | 已定：SQL 增量脚本 + 台账（D-03）。业务表结构变更使用 ruoyi-fastapi-backend/sql/migrations/，按文件名升序执行并在 sys_schema_migration 登记；sql/ruoyi-fastapi-pg.sql 仅用于新库初始化，不作升级脚本重跑。ruoyi db 系列命令与 alembic 一并冻结，保留在底座中，不再使用（含诊断命令），不改造 CLI 接入 SQL 迁移（T-36 已完成）；已有库不依赖 create_all 补列 | **已定** |
 | 3 | **冻结区取舍** | 已定（D-04）：`plugins/ai` 归业务区，`vue3/mobile` 归工作区，不冻结。仍待定：Rust 原生插件（`ci-native.yml`、`build_native_plugin.py`）、`cli/tui`、OIDC 身份中心，业务是否使用？不用的先冻结，稳定后再考虑删除（直接删可能牵连测试和 CI） | **部分已定，其余待拍板** |
 | 4 | **`.env.*` 是否含真实密钥** | T-18 已审计并模板化后端四份配置：取消原文件跟踪，模板清空 JWT／传输密钥并使用数据库密码占位，Git／镜像排除真实配置，Compose 显式注入。2026-11-30 已复核 T-20 的 Ruff 修复，并重跑全 CI Python 范围 lint／format 及配置隔离相关测试 52 项，全部通过。用户确认仅本机开发／演示；公司电脑权限不允许，本项目暂不采用 Docker，真实 Compose／容器验收不纳入当前范围，未运行且不记为通过，保留既有文件与 CI。未轮换本机旧密钥或重写历史，不可将旧值用于真实部署。详见 [环境配置与密钥安全](../ruoyi-fastapi-backend/docs/environment-secrets.md)，验证结果见 backlog T-18 | **已完成（本机开发／演示范围）** |
@@ -200,8 +200,8 @@ mdm_practice/
 作为首次完整走流程的练习，原因：范围明确、机械、容易验证；AI 出错代价低；能先暴露流程摩擦点，再开始真正的业务开发。
 
 - 命令：`/opsx:propose remove-mysql-support`
-- 范围：以 backlog D-02 的盘点为准——不止上面待决事项 #1 的文件，还包括依赖、测试编排、CI 与脚本中对 MySQL 和 `.my` 的引用，以及相关文档。建议先做第①批（文件、CI、脚本、文档），代码兼容分支（动底座）留作第②批；具体范围待 D-02 拍板。
-- 验收：待 D-02 拍板后定。若只做第①批，则文件、CI、脚本、文档中检索不到 MySQL / `.my` 引用（明确留给第②批的代码兼容分支除外）；`ruoyi-fastapi-test` 的 PG 测试与 CI 通过；删除 MySQL 专用用例前确认对应的 PG 覆盖仍在。
+- 范围：以 backlog D-02 的盘点为准——不止上面待决事项 #1 的文件，还包括依赖、测试编排、CI 与脚本中对 MySQL 和 `.my` 的引用，以及相关文档。已定在本次变更中解决全部范围，含代码兼容分支（动底座）和 asyncmy／PyMySQL；先去掉代码依赖，再移除驱动。
+- 验收：文件、依赖、代码、CI、脚本、文档中检索不到 MySQL / `.my` 支持（历史记录类表述除外）；后端测试、`ruoyi-fastapi-test` 的 PG 测试与 CI 通过；Web 与 Worker 在 PostgreSQL 上正常启动；删除 MySQL 专用用例前确认对应的 PG 覆盖仍在。
 - 复盘：记录摩擦点（指令是否生效、tasks 粒度、提交习惯），写入踩坑记录。
 
 ---
@@ -263,4 +263,4 @@ mdm_practice/
 
 ## 附：OpenSpec 与 Copilot 信息来源说明
 
-OpenSpec 命令与目录结构、VS Code 自定义指令文件的支持情况，均整理自 2026-11-18 的公开资料，工具版本更新较快，实际使用前请以官方文档和已安装版本为准。仓库内容最初由用户提供目录树，2026-12-01 复核时又通过 GitHub 连接器读取了部分文件；其中 `src/` 内部结构、部分 CI 工作流脚本内容仍未看到，相关判断标注为"待确认"。
+OpenSpec 命令与目录结构、VS Code 自定义指令文件的支持情况，均整理自 2026-11-18 的公开资料，工具版本更新较快，实际使用前请以官方文档和已安装版本为准。仓库内容最初由用户提供目录树，2026-12-23 复核时又通过 GitHub 连接器读取了部分文件；其中 `src/` 内部结构、部分 CI 工作流脚本内容仍未看到，相关判断标注为"待确认"。
